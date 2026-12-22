@@ -1,6 +1,6 @@
 # Chase the Chicken
 
-A 60-second mobile web game. You are a farmer. The chicken is smug. Good luck.
+A mobile web game: 30 levels across three lands in Chicken Run, plus 60-second Quick Play and a Daily Chicken. You are a farmer. The chicken is smug. Good luck.
 
 **Play:** https://fisher29norris.github.io/chase-the-chicken/
 
@@ -8,7 +8,9 @@ Plain HTML, CSS and JavaScript with canvas. There is no build step: open `index.
 
 | File | What it does |
 | --- | --- |
-| `config.js` | Difficulty. The only file to change to make it easier or harder |
+| `config.js` | Overall difficulty: speeds, dives, bosses, surprises |
+| `levels.js` | The 30 Chicken Run levels: goals, chickens, yard, tips, and the star times in `LEVEL_TIMES` |
+| `map.js` | The scrolling Chicken Run map |
 | `sim.js` | Rules of the yard, chicken behaviour, the seeded Daily set-up |
 | `extras.js` | Unlock goals and progress, the Daily Chicken calendar and streaks |
 | `art.js` | All the drawing |

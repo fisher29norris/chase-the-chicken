@@ -42,6 +42,12 @@ const CONFIG = {
     faker:    { speed: .92, stamina: 1.2, tired: .8, tiredFactor: 1, turn: 15, notice: .92, dodge: .8, fake: 1 },          // dodges dives: run her down
     possum:   { speed: 1.02, stamina: 1, tired: 1, tiredFactor: 1, turn: 13, notice: 1.05, dodge: .15, fake: .1 },         // plays dead: stop, wait for the peek, then dive
   },
+  /* Chicken Run lands */
+  thrower: { speed: 1.02, range: 270, every: 2.3, ball: 205, freeze: .8 },
+  ghost: { speed: .96, solid: 1.5, faded: 1.5 },
+  ice: { grip: 2.3, diveLonger: 1.35 },
+  lantern: 150,
+
   boss: { every: 10, hits: 3, points: 10, extraSeconds: 3, speed: .84, stompRange: 66 },
 
   combo: { window: 6, max: 5 },

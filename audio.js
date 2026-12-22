@@ -1,6 +1,6 @@
 /* All sound is synthesised here with Web Audio. Nothing is downloaded. */
 const Sound = (() => {
-  let ac = null, master, music, sfx, noiseBuf, muted = false, playing = false, next = 0, stepN = 0, timer = 0, tempo = 1;
+  let ac = null, master, music, sfx, noiseBuf, muted = false, playing = false, next = 0, stepN = 0, timer = 0, tempo = 1, mood = 0;
   const AC = window.AudioContext || window.webkitAudioContext;
 
   function unlock() { // must be called from a tap or key press
@@ -43,6 +43,9 @@ const Sound = (() => {
     laugh() { const t = ac.currentTime; for (let i = 0; i < 5; i++) voice(t + i * .1, [(760 - i * 45), (900 - i * 50), (560 - i * 40)], .07, .55); },
     dive() { noise({ d: .24, f: 500, f2: 2400, q: 1.2, v: .35 }); tone({ f: 260, f2: 620, d: .2, type: 'triangle', v: .22 }); },
     thud() { tone({ f: 150, f2: 45, d: .2, type: 'sine', v: .8 }); noise({ d: .16, f: 420, f2: 120, q: .8, v: .5 }); },
+    ice() { [1568, 2093, 2637].forEach((f, i) => tone({ f, d: .12, t: ac.currentTime + i * .035, type: 'triangle', v: .25 })); noise({ d: .15, f: 5000, v: .25 }); },
+    star(i = 0) { tone({ f: [659, 784, 1047][i], d: .3, type: 'triangle', v: .45 }); tone({ f: [1319, 1568, 2093][i], d: .22, type: 'square', v: .08 }); },
+    lose() { [440, 415, 392, 330].forEach((f, i) => tone({ f, d: i > 2 ? .5 : .16, t: ac.currentTime + i * .17, type: 'triangle', v: .4 })); },
     splat() { noise({ d: .22, f: 900, f2: 220, q: 3, v: .7 }); tone({ f: 190, f2: 60, d: .2, type: 'sine', v: .5 }); },
     catch(m = 1) { const t = ac.currentTime, k = 2 ** ((m - 1) * 2 / 12); noise({ d: .18, f: 2400, f2: 700, v: .4 }); [523, 659, 784, 1047].forEach((f, i) => tone({ f: f * k, d: .16, t: t + .03 + i * .06, type: 'square', v: .13 })); },
     gold() { const t = ac.currentTime; [784, 988, 1175, 1568, 1976].forEach((f, i) => tone({ f, d: .3, t: t + i * .07, type: 'triangle', v: .3 })); },
@@ -63,16 +66,17 @@ const Sound = (() => {
     if (!playing || !ac || ac.state !== 'running') return;
     if (next < ac.currentTime - .2) next = ac.currentTime + .05;
     while (next < ac.currentTime + .22) {
-      const s = stepN, chord = CH[(s >> 3) % 8], i = s % 8, sec = (s >> 6) % 2, d = .118 / tempo;
+      const s = stepN, chord = mood === 2 ? CH[(s >> 3) % 8].map((f, i) => f * (i === 1 ? .944 : 1) * .841) : CH[(s >> 3) % 8], i = s % 8, sec = (s >> 6) % 2, d = .118 / tempo * (mood === 2 ? 1.14 : 1);
       if (i % 4 === 0) tone({ f: chord[0] / (i ? 2.67 : 2), t: next, d: .2, type: 'triangle', v: .75, out: music });
       if (i % 4 === 2) { for (const f of chord.slice(1)) tone({ f, t: next, d: .07, type: 'square', v: .06, out: music }); noise({ t: next, d: .05, f: 3200, v: .3, out: music }); }
       if (i % 2) noise({ t: next, d: .025, f: 7500, type: 'highpass', v: .14, out: music });
       tone({ f: chord[ROLL[i]] * 2, t: next, d: .11, type: 'sawtooth', v: .1, a: .002, out: music });
-      const m = TUNE[s % 32]; if (sec && m) tone({ f: m, t: next, d: .17, type: 'square', v: .11, out: music });
+      const m = TUNE[s % 32]; if (mood === 1 && i % 2 === 0) tone({ f: chord[ROLL[i]] * 4, t: next, d: .16, type: 'sine', v: .12, out: music });
+      if (sec && m && mood < 2) tone({ f: m, t: next, d: .17, type: 'square', v: .11, out: music });
       stepN++; next += d * (i % 2 ? .92 : 1.08);
     }
   }
-  function startMusic() { if (!ac) return; playing = true; tempo = 1; stepN = 0; next = ac.currentTime + .06; clearInterval(timer); timer = setInterval(pump, 60); }
+  function startMusic(m = 0) { mood = m; if (!ac) return; playing = true; tempo = 1; stepN = 0; next = ac.currentTime + .06; clearInterval(timer); timer = setInterval(pump, 60); }
   return {
     unlock, startMusic,
     stopMusic() { playing = false; clearInterval(timer); },

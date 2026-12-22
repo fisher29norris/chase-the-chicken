@@ -9,18 +9,20 @@ const store = {
    change its number. Things a player has already earned always stay earned. */
 const Barn = (() => {
   const GOALS = {
-    caught: n => `Catch ${n.toLocaleString('en-US')} chickens`, score: n => `Score ${n} in one round`, most: n => `Catch ${n} chickens in one round`, gold: n => `Catch ${n} golden chickens`, boss: n => `Beat ${n} bosses`,
+    caught: n => `Catch ${n.toLocaleString('en-US')} chickens`, score: n => `Score ${n} in one full round`, most: n => `Catch ${n} chickens in one full round`, gold: n => `Catch ${n} golden chickens`, boss: n => `Beat ${n} bosses`,
     streak: n => `Play the Daily ${n} days in a row`, days: n => `Play ${n} Daily Chickens`, falls: n => `Faceplant ${n} times`, bonks: n => `Get flattened ${n} times`, clean: () => 'Catch 8 in a round without a faceplant',
     combo5: n => `Hit a ×5 combo in ${n} rounds`, sprinter: n => `Catch ${n} sprinters (red headband)`, faker: n => `Catch ${n} fakers (mask)`, possum: n => `Catch ${n} drama queens (top hat)`, wins: n => `Beat ${n} friends' challenges`,
+    land1: () => 'Chicken Run: beat Big Bertha', land2: () => 'Chicken Run: beat the Abominable Hen', land3: () => 'Chicken Run: beat Count Cluckula', stars: n => `Chicken Run: earn ${n} stars`,
   };
   const ITEMS = [
     ['hat', 'straw', 'Trusty Straw'], ['hat', 'propeller', 'Propeller Cap', 'caught', 50], ['hat', 'chef', "Chef's Hat", 'caught', 250], ['hat', 'cone', 'Traffic Cone', 'falls', 250], ['hat', 'party', 'Party Hat', 'days', 5],
+    ['hat', 'cowboy', 'Cowboy Hat', 'land1', 1], ['hat', 'pumpkin', 'Pumpkin Head', 'land3', 1],
     ['hat', 'pirate', 'Pirate Hat', 'gold', 25], ['hat', 'viking', 'Viking Helmet', 'score', 50], ['hat', 'tophat', 'Stolen Top Hat', 'possum', 60], ['hat', 'chicken', 'Actual Chicken', 'boss', 10], ['hat', 'wizard', 'Wizard Hat', 'combo5', 15],
     ['hat', 'halo', 'Halo', 'clean', 1], ['hat', 'astro', 'Space Helmet', 'caught', 2500], ['hat', 'crown', 'Royal Crown', 'score', 100],
-    ['who', 'earl', 'Farmer Earl'], ['who', 'mae', 'Granny Mae', 'caught', 150], ['who', 'scarecrow', 'Scarecrow', 'bonks', 40], ['who', 'dee', 'Cowgirl Dee', 'most', 15], ['who', 'zombie', 'Zombie Earl', 'falls', 750],
+    ['who', 'earl', 'Farmer Earl'], ['who', 'mae', 'Granny Mae', 'caught', 150], ['who', 'yeti', 'Yeti Earl', 'land2', 1], ['who', 'vampire', 'Count Earl', 'stars', 90], ['who', 'scarecrow', 'Scarecrow', 'bonks', 40], ['who', 'dee', 'Cowgirl Dee', 'most', 15], ['who', 'zombie', 'Zombie Earl', 'falls', 750],
     ['who', 'robo', 'Farm-o-tron', 'caught', 1000], ['who', 'alien', 'Visitor Zorp', 'score', 75], ['who', 'golden', 'Solid Gold Earl', 'caught', 5000],
-    ['yard', 'barnyard', 'The Barnyard'], ['yard', 'autumn', 'Autumn Yard', 'caught', 100], ['yard', 'midnight', 'Midnight Yard', 'streak', 7], ['yard', 'beach', 'Beach Yard', 'caught', 500], ['yard', 'snow', 'Snowy Yard', 'days', 20], ['yard', 'candy', 'Candy Yard', 'caught', 1500], ['yard', 'mars', 'Mars Yard', 'boss', 30],
-    ['trail', 'dust', 'Plain Old Dust'], ['trail', 'bubbles', 'Bubbles', 'caught', 350], ['trail', 'hearts', 'Hearts', 'wins', 5], ['trail', 'stars', 'Stardust', 'sprinter', 75], ['trail', 'fire', 'Hot Boots', 'faker', 75], ['trail', 'rainbow', 'Rainbow', 'most', 20],
+    ['yard', 'barnyard', 'The Barnyard'], ['yard', 'autumn', 'Autumn Yard', 'caught', 100], ['yard', 'midnight', 'Midnight Yard', 'streak', 7], ['yard', 'beach', 'Beach Yard', 'caught', 500], ['yard', 'snow', 'Snowy Yard', 'days', 20], ['yard', 'haunted', 'Haunted Yard', 'stars', 45], ['yard', 'candy', 'Candy Yard', 'caught', 1500], ['yard', 'mars', 'Mars Yard', 'boss', 30],
+    ['trail', 'dust', 'Plain Old Dust'], ['trail', 'bubbles', 'Bubbles', 'caught', 350], ['trail', 'hearts', 'Hearts', 'wins', 5], ['trail', 'stars', 'Stardust', 'sprinter', 75], ['trail', 'snow', 'Snowflakes', 'stars', 65], ['trail', 'fire', 'Hot Boots', 'faker', 75], ['trail', 'rainbow', 'Rainbow', 'most', 20],
   ].map(([kind, id, name, by, n]) => ({ kind, id, name, by, n: n || 0 }));
   const PLAIN = { hat: 'straw', who: 'earl', yard: 'barnyard', trail: 'dust' }, raw = store.json('barn', {}), d = {}, won = Array.isArray(raw.won) ? raw.won : [];
   for (const k of ['rounds', ...Object.keys(GOALS)]) d[k] = Math.max(0, Math.floor(+raw[k]) || 0);
@@ -40,7 +42,8 @@ const Barn = (() => {
     wear(i) { if (!have(i)) return false; on[i.kind] = i.id; store.set('wear', JSON.stringify(on)); return true; },
     /* Counts one round and returns whatever it unlocked. `beaten` names a challenge link, so each only counts once. */
     add(sim, daily, beaten) {
-      const T = sim.types; d.rounds++; d.caught += sim.catches; d.gold += sim.golds; d.boss += sim.bosses; d.falls += sim.falls; d.bonks += sim.bonks; for (const k of ['sprinter', 'faker', 'possum']) d[k] += T[k] || 0;
+      const T = sim.types; if (!sim.level) d.rounds++; d.caught += sim.catches; d.gold += sim.golds; d.boss += sim.bosses; d.falls += sim.falls; d.bonks += sim.bonks; for (const k of ['sprinter', 'faker', 'possum']) d[k] += T[k] || 0;
+      if (sim.level) { for (let i = 0; i < 3; i++) d['land' + (i + 1)] = Run.landDone(i) ? 1 : 0; d.stars = Run.total; return this.settle(); } // single-round goals are for Quick Play and the Daily
       d.score = Math.max(d.score, sim.score); d.most = Math.max(d.most, sim.catches); if (sim.bestCombo >= 5) d.combo5++; if (sim.catches >= 8 && !sim.falls) d.clean++;
       if (daily) d.days++; d.streak = Math.max(d.streak, Daily.streak); if (beaten && !won.includes(beaten)) { won.push(beaten); d.wins++; }
       return this.settle();

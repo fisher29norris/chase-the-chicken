@@ -8,7 +8,8 @@
   // A challenge link is ?beat=23, or ?daily=12&beat=14 for the Daily Chicken.
   const query = new URLSearchParams(location.search), num = k => /^\d{1,4}$/.test(query.get(k) || '') && +query.get(k) > 0 ? +query.get(k) : null;
   const linkBeat = num('beat'), linkDay = num('daily') && num('daily') <= Daily.today() + 1 ? num('daily') : null;
-  let beat = null, day = null, theme = 'barnyard', R = null, snap = null, shot = null, tipT = 0, tip = '', heroKey = '', pic = null;
+  const linkLv = num('level') && num('level') <= LEVELS.length ? num('level') : null, linkT = linkLv && num('t') ? num('t') : null; // ?level=14&t=184 is level 14 in 18.4 seconds
+  let lv = null, extra = 0, retry = false, beat = null, day = null, theme = 'barnyard', R = null, snap = null, shot = null, tipT = 0, tip = '', heroKey = '', pic = null;
   const seen = store.json('seen', {});
   let best = parseInt(store.get('best'), 10) || 0, muted = store.get('muted') === '1', learned = store.get('learned') === '1';
 
@@ -34,14 +35,14 @@
   const bounds = attract => attract ? { l: 24, r: 376, t: Math.min(topIn + (linkBeat ? 400 : 330), H - botIn - 330), b: H - botIn - 215 } : { l: 18, r: 382, t: hud + 12, b: H - 27 - botIn * .55 };
   Sim.prototype.rebound = function (n) { // the browser bar slid in or out: keep everything in proportion
     const o = this.b, k = (n.b - n.t) / (o.b - o.t), m = y => n.t + (y - o.t) * k; if (o.b === n.b && o.t === n.t) return;
-    for (const e of [this.farmer, ...this.chickens, this.rooster, this.corn, ...this.solids, ...this.gaps, ...this.mud]) if (e) { e.y = m(e.y); for (const q of [e.from, e.to]) if (q && 'y' in q && q !== this.farmer) q.y = m(q.y); if (e.kind === 'fence' && !e.hor) e.hh *= k; }
+    for (const e of [this.farmer, ...this.chickens, this.rooster, this.corn, ...this.solids, ...this.gaps, ...this.mud, ...this.ice, ...this.stalks, ...this.balls]) if (e) { e.y = m(e.y); for (const q of [e.from, e.to]) if (q && 'y' in q && q !== this.farmer) q.y = m(q.y); if (e.kind === 'fence' && !e.hor) e.hh *= k; }
     this.b = n;
   };
   function paintYard() {
     const k = scale * dpr; bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
-    const q = bg.getContext('2d', { alpha: false }); q.scale(k, k); Art.yard(q, W, H + 1, sim, hud, theme);
-    sprites = new Map();
-    for (const s of sim.hay) sprites.set(s, Art.sprite(90, 76, 42, 44, k, c => Art.hay(c, 0, 0, Art.THEMES[theme].snow)));
+    const q = bg.getContext('2d', { alpha: false }); q.scale(k, k); Art.yard(q, W, H + 1, sim, hud, theme); if (sim.allIce) Art.rink(q, sim.b); for (const i of sim.ice) if (!i.born) Art.ice(q, i.x, i.y, i.rx, i.ry);
+    sprites = new Map(); for (const s of sim.stalks) sprites.set(s, Art.sprite(s.hw * 2 + 40, 84, 20, 66, k, c => Art.stalks(c, s.hw * 2)));
+    for (const s of sim.hay) sprites.set(s, Art.sprite(90, 76, 42, 44, k, c => Art.THEMES[theme].spooky ? Art.pumpkin(c, 0, 0) : Art.hay(c, 0, 0, Art.THEMES[theme].snow)));
     for (const f of sim.fences) { const o = { ...f, x: 0, y: 0 }; sprites.set(f, Art.sprite(f.hw * 2 + 40, f.hh * 2 + 80, f.hw + 14, f.hh + 48, k, c => Art.fence(c, o))); }
   }
 
@@ -59,8 +60,15 @@
 
   function handle(e) {
     switch (e.type) {
-      case 'boss': e.c.tag = 2.4; snd('bagawk', .55); rumble(5); text(e.c.look.name + '!', W / 2, hud + 96, 40, '#ff6257', 2); showTip('Boss! Catch her ' + CONFIG.boss.hits + ' times. Back off when she jumps!', 3.4); break;
-      case 'bosshit': sq = .2; zx = e.x; zy = e.y; snd('squawk'); snd('catch', 1); feathers(e.x, e.y, 20, [e.c.look.body, e.c.look.wing, e.c.look.tail]); stars(e.x, e.y, 8, '#fff'); rumble(9); buzz(40); if (!sim.attract) { slow = .26; zoom = .8; } text(e.c.hp > 1 ? '+1  TWO TO GO!' : '+1  ONE MORE!', e.x, e.y - 96, 25, '#ffd23e', 1.1); break;
+      case 'boss': e.c.tag = 2.4; snd('bagawk', .55); rumble(5); text(e.c.look.name + '!', W / 2, hud + 96, e.c.look.name.length > 14 ? 31 : 40, '#ff6257', 2); if (!sim.level) showTip('Boss! Catch her ' + CONFIG.boss.hits + ' times. Back off when she jumps!', 3.4); break;
+      case 'bosshit': sq = .2; zx = e.x; zy = e.y; snd('squawk'); snd('catch', 1); feathers(e.x, e.y, 20, [e.c.look.body, e.c.look.wing, e.c.look.tail]); stars(e.x, e.y, 8, '#fff'); rumble(9); buzz(40); if (!sim.attract) { slow = .26; zoom = .8; } text(e.c.hp > 1 ? `${e.c.hp} TO GO!` : 'ONE MORE!', e.x, e.y - 96, 25, '#ffd23e', 1.1); break;
+      case 'aim': snd('cluck', 0, 1.6); text('Take aim...', e.c.x, e.c.y - 44, 14, '#cfe8ff', .5); break;
+      case 'throw': snd('dive'); break;
+      case 'splash': blobs(e.x, e.y, 7, '#fff'); break;
+      case 'frozen': snd('ice'); rumble(8); buzz([40, 30, 40]); text('FROZEN!', e.x, e.y - 78, 28, '#a9e0fb'); break;
+      case 'freeze': snd('ice'); break;
+      case 'vanish': dust(e.x, e.y, 18, 170, '#b79cf5'); snd('pop'); break;
+      case 'goal': pulse($('score'), 'plus'); break;
       case 'windup': snd('bagawk', .7); break;
       case 'stomp': snd('thud'); rumble(10); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; add({ k: 'dust', x: e.x + Math.cos(a) * 20, y: e.y + Math.sin(a) * 12, vx: Math.cos(a) * 190, vy: Math.sin(a) * 120, drag: 3.5, life: .5, r: 9, c: '#ecd2a0' }); } break;
       case 'dead': snd('squawk'); dust(e.c.x, e.c.y, 6); text(pick(['*dies dramatically*', '*farewell, cruel barn*', '*very dead*']), e.c.x, e.c.y - 40, 15, '#fff', 1.2); break;
@@ -76,7 +84,7 @@
       case 'fake': dust(e.c.x, e.c.y, 5, 90); break;
       case 'dodge': dust(e.c.x, e.c.y, 6, 110); snd('squawk'); text('DODGED!', e.c.x, e.c.y - 40, 17, '#8de4ff', .7); break;
       case 'tired': text('*wheeze*', e.c.x, e.c.y - 42, 15, '#fff', .8); break;
-      case 'spawn': e.c.pop = 0; if (e.c.gold) { snd('gold'); text('GOLDEN CHICKEN!', W / 2, hud + 96, 27, '#ffd23e', 1.5); } else if (sim.catches) { snd('pop'); e.c.tag = 1.7; const k = e.c.type; if (!sim.attract && TIPS[k] && (seen[k] || 0) < 2) { seen[k] = (seen[k] || 0) + 1; store.set('seen', JSON.stringify(seen)); showTip(TIPS[k], 3.2); } } break;
+      case 'spawn': e.c.pop = 0; if (e.c.gold) { snd('gold'); text('GOLDEN CHICKEN!', W / 2, hud + 96, 27, '#ffd23e', 1.5); } else if (sim.catches) { snd('pop'); e.c.tag = 1.7; const k = e.c.type; if (!sim.attract && !sim.level && TIPS[k] && (seen[k] || 0) < 2) { seen[k] = (seen[k] || 0) + 1; store.set('seen', JSON.stringify(seen)); showTip(TIPS[k], 3.2); } } break;
       case 'land': dust(e.x, e.y, 8); snd('cluck'); break;
       case 'goldgone': text('It got away!', e.x, e.y - 40, 17, '#ffd23e'); break;
       case 'corn': snd('corn'); text('SNACK TIME!', e.x, e.y - 34, 19, '#ffd23e', 1.2); break;
@@ -88,12 +96,12 @@
         const L = e.c.look; sq = .25; zx = e.x; zy = e.y;
         feathers(e.x, e.y, e.c.gold || e.c.boss ? 34 : 24, [L.body, L.wing, L.tail, '#fff']); stars(e.x, e.y, e.c.gold ? 14 : 8, '#ffe14d'); dust(e.x, e.y, 8, 120);
         add({ k: 'flyer', big: e.c.boss ? 1.75 : 1, x: e.x, y: e.y, x0: e.x, y0: e.y, life: .75, look: L, face: e.c.face, vr: 0 });
-        text('+' + e.pts, e.x, e.y - 78, e.pts > 4 ? 46 : 38, e.c.gold ? '#ffd23e' : '#fff', 1.1);
-        if (e.mult > 1) text(['', '', 'DOUBLE!', 'TRIPLE!', 'HEN-SANE!', 'UN-BEAK-ABLE!'][e.mult], e.x, e.y - 116, 25, '#ff9de0', 1.15);
-        if (!sim.attract) { snd('squawk'); snd('catch', e.mult); if (e.c.gold) snd('gold'); buzz([20, 30, 45]); rumble(8); slow = .42; zoom = 1; flash = .5; pulse($('time').parentNode, 'plus'); }
+        text(sim.level ? pick(['GOTCHA!', 'NICE!', 'YOINK!', 'SNAG!']) : '+' + e.pts, e.x, e.y - 78, sim.level ? 30 : e.pts > 4 ? 46 : 38, e.c.gold ? '#ffd23e' : '#fff', 1.1);
+        if (e.mult > 1) text(['', '', 'DOUBLE!', 'TRIPLE!', 'HEN-SANE!', 'UN-BEAK-ABLE!'][Math.min(5, e.mult)], e.x, e.y - 116, 25, '#ff9de0', 1.15);
+        if (!sim.attract) { snd('squawk'); snd('catch', Math.min(6, e.mult)); if (e.c.gold) snd('gold'); buzz([20, 30, 45]); rumble(8); slow = .42; zoom = 1; flash = .5; pulse($('time').parentNode, 'plus'); }
         break;
       }
-      case 'over': Sound.stopMusic(); snd('end'); buzz(120); setMode('ending'); setHint(''); break;
+      case 'over': Sound.stopMusic(); if (sim.level) { snd(e.won ? 'win' : 'lose'); if (e.won) confetti(); } else snd('end'); buzz(120); setMode('ending'); setHint(''); break;
     }
   }
   function showTip(s, secs) { if (sim.attract) return; tip = s; tipT = secs; }
@@ -144,7 +152,7 @@
     if (KEY[e.code]) { keys[KEY[e.code]] = true; e.preventDefault(); }
     const onButton = document.activeElement && document.activeElement.tagName === 'BUTTON';
     if (e.code === 'Space' && (mode === 'play' || mode === 'ready' || mode === 'ending')) { e.preventDefault(); if (!e.repeat) tryDive(); }
-    else if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && !onButton && !modal()) { if (mode === 'title') linkDay ? openDaily() : start(); else if (mode === 'paused') resume(); else if (mode === 'results' && modeT > .8) start(); else return; e.preventDefault(); }
+    else if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && !onButton && !modal()) { if (mode === 'title') linkLv ? openMap(LEVELS[linkLv - 1]) : linkDay ? openDaily() : linkBeat ? start() : openMap(); else if (mode === 'lvDone' && modeT > .8) $('doneMain').click(); else if (mode === 'paused') resume(); else if (mode === 'results' && modeT > .8) start(); else return; e.preventDefault(); }
     if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (mode === 'paused') resume(); else pause(); }
     if (e.code === 'KeyM' && !e.repeat) toggleMute();
   });
@@ -160,23 +168,26 @@
   document.addEventListener('touchend', e => { if (!uiTap(e) && !(e.target.closest && e.target.closest('.scroll'))) e.preventDefault(); }, { passive: false });
 
   /* ---------- modes ---------- */
-  const BOXES = ['intro', 'wardrobe', 'unlock', 'picBox', 'linkBox'], modal = () => BOXES.some(id => !$(id).hidden);
+  const BOXES = ['lvCard', 'intro', 'wardrobe', 'unlock', 'picBox', 'linkBox'], modal = () => BOXES.some(id => !$(id).hidden);
   function setMode(m) {
     mode = m; modeT = 0;
-    $('title').hidden = m !== 'title'; $('results').hidden = m !== 'results'; $('paused').hidden = m !== 'paused'; $('hud').hidden = m === 'title' || m === 'results';
-    $('barnBtn').hidden = m !== 'title'; $('home').hidden = m !== 'results'; for (const id of BOXES) $(id).hidden = true;
+    $('title').hidden = m !== 'title'; $('results').hidden = m !== 'results'; $('paused').hidden = m !== 'paused'; $('hud').hidden = ['title', 'results', 'map', 'lvDone'].includes(m); $('map').hidden = m !== 'map'; $('lvDone').hidden = m !== 'lvDone';
+    $('barnBtn').hidden = m !== 'title'; $('home').hidden = m !== 'results' && m !== 'map'; for (const id of BOXES) $(id).hidden = true;
   }
   function setHint(s) { const h = $('hint'); if (h.textContent !== s) h.textContent = s; h.hidden = !s; }
   function title() {
-    day = null; beat = linkBeat; theme = Barn.on.yard; R = null;
+    lv = null; extra = 0; day = null; beat = linkBeat; theme = Barn.on.yard; R = null;
     Sound.stopMusic(); fx = []; setHint(''); sim = new Sim(bounds(true), { attract: true });
     sim.solids = []; sim.hay = []; sim.fences = []; sim.gaps = []; sim.mud = []; bot = new Bot(.34, .5, 105, 1.2); paintYard(); setMode('title');
-    $('barnNum').textContent = `${Barn.earned} of ${Barn.total}`; $('playSub').hidden = !best; $('playSub').textContent = 'Your best: ' + best; $('how').hidden = learned;
+    $('barnNum').textContent = `${Barn.earned} of ${Barn.total}`; $('playSub').textContent = best ? 'Your best: ' + best : 'Beat the clock';
+    $('runSub').textContent = linkLv ? `Play level ${linkLv}: ${LEVELS[linkLv - 1].name}` : Run.total ? `Level ${Run.current} · ★ ${Run.total}` : '30 levels, 3 lands';
+    for (const id of ['run', 'play', 'daily']) $(id).classList.toggle('main', id === (linkLv ? 'run' : linkDay ? 'daily' : linkBeat ? 'play' : 'run')); $('how').hidden = learned;
     const n = linkDay || Daily.today(), rec = Daily.rec(n), old = !Daily.official(n);
-    $('dailyName').textContent = 'Daily Chicken #' + n;
-    $('dailySub').textContent = rec ? `You got ${rec.score}. See your result` : old ? 'A past day. Play it for fun' : Daily.streak ? `One try today. ${Daily.streak}-day streak!` : 'Same yard for everyone. One try.';
-    $('challenge').hidden = !linkBeat; $('challenge').parentNode.querySelector('.bottom').classList.toggle('flip', !!linkDay);
-    if (linkBeat) {
+    $('dailyName').textContent = 'Daily #' + n;
+    $('dailySub').textContent = rec ? `You got ${rec.score}` : old ? 'A past day, for fun' : Daily.streak ? `${Daily.streak}-day streak!` : 'One try a day';
+    $('challenge').hidden = !linkBeat && !linkT;
+    if (linkT) { const r = Run.get(linkLv); $('chalTop').textContent = `Level ${linkLv}: ${LEVELS[linkLv - 1].name}`; $('chalMain').textContent = r && r[1] < linkT ? `You won, ${secs(r[1])} to ${secs(linkT)}!` : `Can you beat ${secs(linkT)}?`; }
+    if (linkBeat && !linkT) {
       $('chalTop').textContent = linkDay ? 'Daily Chicken #' + linkDay : 'A friend challenged you!';
       if (linkDay && rec) $('chalMain').textContent = rec.score > linkBeat ? `You won, ${rec.score} to ${linkBeat}!` : rec.score === linkBeat ? `Tied at ${linkBeat}!` : `They won, ${linkBeat} to ${rec.score}.`;
       else $('beatNum').textContent = linkBeat;
@@ -189,16 +200,18 @@
     $('introText').textContent = old ? "This day has passed, so it won't count towards your streak. Play it as often as you like." : 'Everyone gets the same yard, the same chickens and the same surprises today. You get one try, and it counts as soon as you start.';
     $('introBeat').hidden = !(linkDay && linkBeat); $('introBeat').textContent = 'Score to beat: ' + linkBeat; $('introGo').textContent = old ? 'Play it' : 'Start my one try'; $('introWarm').hidden = old; $('intro').hidden = false;
   }
-  function start(n) {
-    day = typeof n === 'number' ? n : null; beat = day ? (linkDay === day ? linkBeat : null) : linkDay ? null : linkBeat; theme = day ? Daily.theme(day) : Barn.on.yard;
+  function start(n, v) {
+    lv = v || null; if (!lv) extra = 0;
+    day = typeof n === 'number' ? n : null; beat = day ? (linkDay === day ? linkBeat : null) : linkDay || lv ? null : linkBeat; theme = lv ? LANDS[lv.land].theme : day ? Daily.theme(day) : Barn.on.yard;
+    $('scoreLabel').textContent = lv ? { boss: 'HITS', combo: 'COMBO' }[lv.goal] || 'CAUGHT' : 'SCORE'; $('score').parentNode.classList.toggle('tight', !!lv && lv.n > 9); $('starBar').hidden = !lv; if (lv) for (const [id, s] of [['tick3', lv.three], ['tick2', lv.two]]) $(id).style.left = 4 + 92 * (1 - s / lv.time) + '%';
     R = { day, official: !!day && Daily.official(day) && !Daily.rec(day) }; if (R.official) Daily.begin(day);
     snap = shot = pic = null; tipT = 0;
     Sound.unlock(); dropInput(); fx = []; shake = zoom = slow = flash = 0; beaten = false; moved = 0; dived = false; lastSec = 99;
     if (document.activeElement) document.activeElement.blur();
-    sim = new Sim(bounds(false), day ? { seed: Daily.seed(day) } : {}); paintYard(); setMode('ready'); updateHud(true); Sound.play('cluck'); Sound.stopMusic();
+    sim = new Sim(bounds(false), lv ? { seed: 1000 + lv.no, level: lv, extra } : day ? { seed: Daily.seed(day) } : {}); paintYard(); setMode('ready'); updateHud(true); Sound.play('cluck'); Sound.stopMusic();
   }
   let resumeTo = 'play';
-  function pause() { if (mode !== 'play' && mode !== 'ready') return; resumeTo = mode; dropInput(); sim.input.x = sim.input.y = 0; setMode('paused'); $('quit').textContent = R && R.official ? 'Stop here (this score counts)' : 'Quit to title'; Sound.sleep(); }
+  function pause() { if (mode !== 'play' && mode !== 'ready') return; resumeTo = mode; dropInput(); sim.input.x = sim.input.y = 0; setMode('paused'); $('quit').textContent = R && R.official ? 'Stop here (this score counts)' : lv ? 'Back to the map' : 'Quit to title'; Sound.sleep(); }
   function resume() { if (mode !== 'paused') return; Sound.unlock(); dropInput(); setMode(resumeTo); if (resumeTo === 'play') modeT = 1; last = 0; }
   function away() { pause(); dropInput(); Sound.sleep(); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else { last = 0; if (mode !== 'paused') Sound.wake(); } });
@@ -216,8 +229,49 @@
     [58, 'Supreme Coop Commander', 'Eggs salute when you walk by.'],
     [80, 'The Reason It Crossed the Road', 'Please. They have families.'],
   ];
+  /* ---------- Chicken Run ---------- */
+  const secs = t => (t / 10).toFixed(1) + 's';
+  function openMap(card) {
+    lv = null; extra = 0; retry = false; fx = []; setHint(''); Sound.stopMusic(); setMode('map'); $('mapStars').textContent = `★ ${Run.total} of ${LEVELS.length * 3}`;
+    RunMap.build($('mapScroll'), Math.min(2, scale * dpr), scale, openLevel, v => { Sound.play('cluck'); const L = LANDS[v.land]; toast(Run.landOpen(v.land) ? `Clear level ${v.no - 1} first.` : !Run.landDone(v.land - 1) ? `Beat ${LEVELS[v.land * 10 - 1].name} to get here.` : `You need ${L.stars} stars. Replay levels to earn ${L.stars - Run.total} more.`); });
+    if (card) openLevel(card);
+  }
+  function openLevel(v) {
+    const b = Run.get(v.no); Sound.play('pop'); $('lvTop').textContent = `${LANDS[v.land].name} · Level ${v.no}` + (b ? ` · Best ${secs(b[1])}` : ''); $('lvName').textContent = v.name; $('lvGoal').textContent = goalText(v) + (v.falls ? `, ${v.falls} faceplants at most` : ''); $('lvTip').textContent = v.tip;
+    $('lv1').textContent = `in ${v.time}s`; $('lv2').textContent = `in ${v.two}s`; $('lv3').textContent = `in ${v.three}s`; const mine = linkLv === v.no && linkT; $('lvBeat').hidden = !mine; if (mine) $('lvBeat').textContent = `Your friend's time: ${secs(linkT)}`;
+    $('lvGo').onclick = () => { retry = false; extra = 0; start(null, v); }; $('lvCard').hidden = false; drawLevel(v);
+  }
+  function drawLevel(v) { // who you're after, in their own land
+    const c = $('lvArt'), w = c.clientWidth, h = c.clientHeight; c.width = w * dpr; c.height = h * dpr; const q = c.getContext('2d'), k = w * dpr / 330, HH = h / w * 330, T = Art.THEMES[LANDS[v.land].theme]; q.scale(k, k);
+    q.fillStyle = T.a; q.fillRect(0, 0, 330, HH); q.fillStyle = T.b; for (let y = 0; y < HH; y += 44) q.fillRect(0, y, 330, 22); if (v.yard.allIce || v.yard.ice) Art.ice(q, 165, HH - 28, 150, 26); else Art.ell(q, T.path, 165, HH - 22, 150, 24);
+    const y = HH - 20, look = (id, i) => CHICKENS[id][i % CHICKENS[id].length], bird = (l, x, s = 1.25, o = {}) => Art.chicken(q, x, y, Object.assign({ face: -1, look: l, t: 1, z: 0, smug: true, scale: s }, o)), gold = { name: '', body: '#ffd23e', wing: '#f5a800', tail: '#ff9d00', hat: 'crown' };
+    if (v.dark) { const m = q.createRadialGradient(165, y - 30, 40, 165, y - 30, 190); m.addColorStop(0, 'rgba(12,6,36,0)'); m.addColorStop(1, 'rgba(12,6,36,.85)'); q.fillStyle = m; q.fillRect(0, 0, 330, HH); }
+    if (v.rooster) Art.rooster(q, 46, y, { face: 1, phase: 0, run: 0, z: 0, t: 1, squash: 0, flap: .4, open: 1, mad: true });
+    if (v.boss) bird(look(v.boss, 0), 190, 1.9); else { const l = CHICKENS[v.goal] ? [v.goal, v.goal, v.goal] : v.birds.concat(v.birds, v.birds); [150, 212, 274].forEach((x, i) => bird(v.goal === 'gold' ? gold : look(l[i], i), x)); }
+    if (!v.rooster) Art.farmer(q, 62, y, { outfit: Barn.on, state: 'run', st: 0, ang: 0, face: 1, phase: 1, run: .8, squash: 0, t: 1, reach: 1 });
+  }
+  function levelDone() {
+    const v = lv, won = sim.won, helped = extra > 0, counts = Run.open(v.no), left = v.n - sim.goalN, stars = won ? Run.rate(v, sim.used, helped) : 0, t10 = Math.max(1, Math.round(sim.used * 10)), before = Run.get(v.no), opened = won && counts && v.no < LEVELS.length && !Run.open(v.no + 1);
+    learned = true; store.set('learned', '1'); setHint(''); if (won && counts) Run.win(v.no, stars, sim.used); else if (!won) Run.lose(v.no); countRound(); fx = []; setMode('lvDone');
+    $('doneTop').textContent = `Level ${v.no}: ${v.name}`; const box = $('doneStars'); box.textContent = ''; box.hidden = !won; for (let i = 0; i < 3; i++) { const s = document.createElement('i'); s.textContent = '★'; box.append(s); if (i < stars) setTimeout(() => { s.className = 'lit'; Sound.play('star', i); }, 350 + i * 330); }
+    if (won) {
+      $('doneHead').textContent = v.boss ? pick(['Boss beaten!', 'Down she goes!']) : ['Level clear!', 'Nicely done!', 'Flawless!'][stars - 1];
+      const next = stars === 1 ? v.two : v.three; $('doneText').textContent = `Done in ${secs(t10)}.` + (helped ? ' Clear it without the extra time for more stars.' : stars < 3 ? ` ${secs(Math.max(1, t10 - next * 10))} faster gets you ${stars + 1} stars.` : before && before[1] > t10 ? ' A new best time!' : '');
+    } else {
+      const unit = { boss: ['catch', 'catches'], gold: ['golden chicken', 'golden chickens'] }[v.goal] || ['chicken', 'chickens'];
+      $('doneHead').textContent = sim.why === 'falls' ? 'Too much dirt!' : left <= 1 && v.goal !== 'combo' ? 'So close!' : pick(['They got away!', 'Outclucked!', 'Not this time!']);
+      $('doneText').textContent = sim.why === 'falls' ? `You only get ${v.falls} faceplants here.` : v.goal === 'combo' ? `Your best was ×${Math.max(1, sim.goalN)}. You need ×${v.n}.` : `${left} ${unit[left === 1 ? 0 : 1]} short!`;
+    }
+    const mine = linkLv === v.no && linkT; $('doneBeat').hidden = !(mine && won); if (mine) $('doneBeat').textContent = t10 < linkT ? `You beat your friend's ${secs(linkT)}!` : t10 === linkT ? 'A dead heat with your friend!' : `Your friend still leads with ${secs(linkT)}.`;
+    const again = () => { retry = true; extra = 0; start(null, v); }, nextOpen = won && v.no < LEVELS.length && Run.open(v.no + 1), endOfLand = won && v.no % 10 === 0;
+    $('doneMain').textContent = !won ? 'Try again' : endOfLand && nextOpen && !before ? `On to ${LANDS[v.land + 1].name}!` : nextOpen && !endOfLand ? 'Next level' : 'Back to the map'; $('doneMain').onclick = guard(!won ? again : nextOpen && !endOfLand ? () => openMap(LEVELS[v.no]) : () => openMap());
+    $('doneAlt').textContent = won ? 'Replay' : 'Map'; $('doneAlt').onclick = guard(won ? again : () => openMap()); $('doneShare').hidden = !won;
+    $('doneShare').onclick = guard(() => { const n = '★'.repeat(stars), url = shareUrl(0) + `?level=${v.no}&t=${t10}`; send(`${n} on level ${v.no} of Chicken Run, in ${secs(t10)}. Beat my stars!`, url); });
+    $('doneHelp').hidden = won || Run.fails[v.no] < 3; $('doneHelp').onclick = guard(() => { retry = true; extra = 8; start(null, v); });
+  }
+
   let freshQ = [];
-  function countRound() { freshQ.push(...Barn.add(sim, !!R && R.official, beat && sim.score > beat ? (day || 0) + ':' + beat : null)); }
+  function countRound() { freshQ.push(...Barn.add(sim, !!R && R.official, lv ? null : beat && sim.score > beat ? (day || 0) + ':' + beat : null)); }
   function results() {
     const s = sim.score, isBest = !day && s > best; if (isBest) { best = s; store.set('best', best); }
     keepDaily(); countRound();
@@ -251,8 +305,11 @@
   async function share() {
     const s = R.score, url = shareUrl(s, R.day), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
     const msg = R.day ? `🐔 Daily Chicken #${R.day}\n${many(s, 'point')}, ${R.catches} caught, ${many(R.falls, 'faceplant')}\n${Daily.emoji(R.log)}\nCan you beat me?`.replace('\n\n', '\n') : s > 0 ? `I scored ${s} in Chase the Chicken. Can you beat me?` : 'This chicken destroyed me. Can you catch it?';
+    send(msg, url, R.day ? msg : '');
+  }
+  async function send(msg, url, words = '') {
     if (navigator.share) { try { await navigator.share({ title: 'Chase the Chicken', text: msg, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-    copy(url, R.day ? msg : '');
+    copy(url, words);
   }
 
   /* The picture: 1080 x 1350, drawn from the saved moment. */
@@ -311,7 +368,8 @@
   function showMute() { const m = $('mute'); m.classList.toggle('muted', muted); m.setAttribute('aria-pressed', muted); m.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound'); }
   const guard = f => () => { if (modeT > .5) f(); }; // ignore a thumb still tapping when the round ends
   $('play').onclick = () => start(); $('again').onclick = guard(() => start()); $('share').onclick = guard(share); $('mute').onclick = e => { toggleMute(); e.currentTarget.blur(); };
-  $('pause').onclick = pause; $('resume').onclick = resume; $('quit').onclick = () => { if (R && R.official) { Sound.wake(); Sound.stopMusic(); results(); } else { if (sim.catches || sim.falls) countRound(); title(); } }; $('home').onclick = title;
+  $('pause').onclick = pause; $('resume').onclick = resume; $('quit').onclick = () => { if (R && R.official) { Sound.wake(); Sound.stopMusic(); results(); } else { if (sim.catches || sim.falls) countRound(); if (lv) openMap(); else title(); } };
+  $('run').onclick = () => { Sound.unlock(); linkLv ? openMap(LEVELS[linkLv - 1]) : openMap(Run.total ? null : LEVELS[0]); }; $('lvBack').onclick = () => { $('lvCard').hidden = true; }; $('home').onclick = title;
   $('pic').onclick = guard(sendPicture); $('picDone').onclick = () => { $('picBox').hidden = true; }; $('daily').onclick = openDaily; $('introGo').onclick = () => start(linkDay || Daily.today()); $('introWarm').onclick = () => start(); $('introBack').onclick = () => { $('intro').hidden = true; };
   $('barnBtn').onclick = () => openBarn(); $('nextUp').onclick = guard(() => { const i = Barn.next(); openBarn(i ? i.kind : 'hat'); }); $('shedDone').onclick = () => { $('wardrobe').hidden = true; }; $('linkDone').onclick = () => { $('linkBox').hidden = true; };
 
@@ -319,13 +377,14 @@
   const shown = {};
   const put = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; return true; } return false; };
   function updateHud(reset) {
-    if (put('score', sim.score) && !reset) pulse($('score'), 'plus');
+    if (put('score', lv ? (lv.goal === 'combo' ? `×${Math.max(1, sim.goalN)}/${lv.n}` : `${sim.goalN}/${lv.n}`) : sim.score) && !reset) pulse($('score'), 'plus');
+    if (lv) { $('starFill').style.transform = `scaleX(${clamp(sim.timeLeft / sim.limit, 0, 1).toFixed(3)})`; for (const [id, s] of [['has3', lv.three], ['has2', lv.two]]) { const on = !extra && sim.used <= s; if ($(id).classList.contains('lit') !== on) $(id).classList.toggle('lit', on); } }
     const sec = Math.ceil(sim.timeLeft); put('time', sec);
     if (mode === 'play' && sec !== lastSec) { if (sec <= 10 && sec > 0 && sec < lastSec) Sound.play('tick', sec <= 3); lastSec = sec; Sound.setTempo(sec <= 10 ? 1.22 : 1); }
     $('time').parentNode.classList.toggle('low', sec <= 10 && !sim.over);
-    const on = sim.comboT > 0; $('combo').classList.toggle('show', on);
+    const on = (!lv || lv.goal === 'combo') && sim.comboT > 0; $('combo').classList.toggle('show', on);
     if (on) { put('comboText', sim.combo > 1 ? `COMBO ×${sim.combo}` : 'Next is ×2!'); $('comboBar').style.transform = `scaleX(${clamp(sim.comboT / CONFIG.combo.window, 0, 1).toFixed(3)})`; }
-    const tg = $('target'); tg.hidden = !beat;
+    const tg = $('target'); tg.hidden = !beat && !(lv && lv.falls); if (lv && lv.falls) { const n = lv.falls - sim.falls; tg.className = ''; put('target', n > 0 ? `💥 ${n} left` : n === 0 ? '💥 Last chance!' : '💥 Oof'); }
     if (beat) { if (sim.score > beat && !beaten) { beaten = true; tg.className = 'won'; Sound.play('win'); confetti(); text('YOU BEAT ' + beat + '!', W / 2, hud + 90, 32, '#9bea5a', 1.8); } if (reset) tg.className = ''; put('target', beaten ? 'Beaten! Keep going!' : 'Beat ' + beat); }
   }
 
@@ -340,15 +399,15 @@
     }
     modeT += real; t += real;
     if (mode !== 'paused') update(real);
-    render(); if (mode === 'results') hero();
+    if (mode !== 'map') render(); if (mode === 'results') hero();
   }
   function update(real) {
     let ts = 1; if (slow > 0) { slow -= real; ts = slow > .2 ? .16 : lerp(1, .16, Math.max(0, slow) / .2); }
     const dt = real * ts;
-    if (mode === 'ready') { if (modeT > 1) { setMode('play'); Sound.play('go'); Sound.startMusic(); } }
+    if (mode === 'ready') { if (modeT > (retry ? .65 : lv ? 1.5 : 1)) { setMode('play'); Sound.play('go'); Sound.startMusic(lv ? lv.land : Art.THEMES[theme].spooky ? 2 : 0); } }
     if (mode === 'play') readInput(dt);
     if (mode === 'title') bot.drive(sim, dt);
-    if (mode !== 'ready' && mode !== 'results') {
+    if (!['ready', 'results', 'map', 'lvDone'].includes(mode)) {
       const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) sim.step(dt / n);
       const ev = sim.events.splice(0); for (const e of ev) handle(e);
     }
@@ -358,13 +417,13 @@
       if ((clkT -= dt) <= 0) { clkT = rand(1.4, 3); const c = sim.chickens[0]; if (c && c.state !== 'flee') snd(Math.random() < .6 ? 'cluck' : 'clucks'); }
     }
     if (shot && sim.t >= shot.at) takeSnap();
-    if (mode === 'ending' && modeT > 1.5) results();
-    if ((mode === 'results' && modeT > 1.5 || mode === 'title' && modeT > .3) && freshQ.length && !modal()) showUnlock();
+    if (mode === 'ending' && modeT > (lv ? 1.2 : 1.5)) lv ? levelDone() : results();
+    if ((mode === 'results' && modeT > 1.5 || mode === 'title' && modeT > .3 || mode === 'lvDone' && modeT > 1.7) && freshQ.length && !modal()) showUnlock();
     if (mode === 'results' && modeT > 1.1 && snap && !pic) pic = makePicture(); // ready before they tap, or the share menu may refuse
     for (const c of sim.chickens) if (c.tag > 0) c.tag -= dt;
     const f = sim.farmer; sq += (0 - sq) * (1 - Math.exp(-11 * dt));
     if ((dustT -= dt) <= 0) {
-      dustT = .085; if (f.state === 'run' && Math.hypot(f.vx, f.vy) > 70) f.inMud ? blobs(f.x, f.y, 2, '#6b4226') : Barn.on.trail === 'dust' || sim.attract ? dust(f.x - f.vx * .04, f.y, 1, 26) : add({ k: 'puff', id: Barn.on.trail, i: puffN++, x: f.x - f.vx * .06 + rand(-4, 4), y: f.y - 2 + rand(-3, 3), vy: ['bubbles', 'fire', 'hearts'].includes(Barn.on.trail) ? -26 : 0, life: .75, r: rand(5.5, 8) });
+      dustT = .085; if (f.state === 'run' && Math.hypot(f.vx, f.vy) > 70) f.inMud ? blobs(f.x, f.y, 2, '#6b4226') : Barn.on.trail === 'dust' || sim.attract ? dust(f.x - f.vx * .04, f.y, 1, 26) : add({ k: 'puff', id: Barn.on.trail, i: puffN++, x: f.x - f.vx * .06 + rand(-4, 4), y: f.y - 2 + rand(-3, 3), vy: ['bubbles', 'fire', 'hearts', 'snow'].includes(Barn.on.trail) ? -26 : 0, life: .75, r: rand(5.5, 8) });
       for (const c of sim.chickens) if (c.state === 'flee') { dust(c.x - c.vx * .05, c.y, 1, 20); if (Math.random() < .12) feathers(c.x, c.y, 1, [c.look.body], 50); if (c.gold) add({ k: 'star', x: c.x, y: c.y - 14, vy: -20, life: .5, r: 5, c: '#fff3a8' }); }
     }
     for (const p of fx) {
@@ -394,11 +453,11 @@
     if (eat) { const k = Math.sin(c.st * 7 + c.level); peck = k > .1 ? Math.min(1, (k - .1) * 2) : 0; }
     // breathe in to fit through a fence gap
     let narrow = 1; for (const q of sim.gaps) if (dist(q, c) < 16) narrow = q.hor ? .72 : 1;
-    g.save(); if (c.inv > 0 && Math.sin(t * 45) > .3) g.globalAlpha = .55; if (narrow !== 1) { g.translate(c.x, 0); g.scale(narrow, 1); g.translate(-c.x, 0); }
+    g.save(); if (c.inv > 0 && Math.sin(t * 45) > .3) g.globalAlpha = .55; if (c.type === 'ghost') g.globalAlpha = .1 + .75 * c.fade; if (narrow !== 1) { g.translate(c.x, 0); g.scale(narrow, 1); g.translate(-c.x, 0); }
     Art.chicken(g, c.x, c.y, { face: c.face, look: c.look, phase: c.phase, run: clamp(sp / 90, 0, 1), t: t + c.level, z, squash, lean, peck, scale: c.gold ? 1.08 : big, dead, dizzy: dead, panic: peep ? .5 : flee || al ? Math.max(.35, c.panic) : 0, smug: !flee && !al && !peep && c.state !== 'tired', tired: c.state === 'tired', flap: c.z > 2 ? Math.abs(Math.sin(t * 34)) : flee ? Math.abs(Math.sin(t * 30)) * (.35 + c.panic * .6) : ta ? .5 + Math.sin(c.st * 22) * .5 : al ? 1 : 0, open: ta ? .5 + Math.sin(c.st * 30) * .5 : flee ? .8 * c.panic : al ? 1 : 0 });
     g.restore();
     if (al) outlined('!', c.x, c.y - 62 * big, 30, '#ff5148'); if (peep) outlined('?', c.x, c.y - 58, 30, '#9bea5a');
-    if (c.boss && c.state !== 'enter') for (let i = 0; i < CONFIG.boss.hits; i++) { const x = c.x + (i - (CONFIG.boss.hits - 1) / 2) * 17, y = c.y - 90 - z; Art.star(g, x, y, 10.5, INK); Art.star(g, x, y, 7, i < c.hp ? '#ff5148' : '#8b7a80'); }
+    if (c.boss && c.state !== 'enter') for (let i = 0, n = sim.level ? sim.level.n : CONFIG.boss.hits, gap = Math.min(17, 110 / n); i < n; i++) { const x = c.x + (i - (n - 1) / 2) * gap, y = c.y - 90 - z; Art.star(g, x, y, 10.5, INK); Art.star(g, x, y, 7, i < c.hp ? '#ff5148' : '#8b7a80'); }
     if (c.tag > 0) { if (mode === 'play') outlined(c.look.name, clamp(c.x, 76, W - 76), Math.max(hud + 46, c.y - 54 * big - c.z - (c.boss ? 20 : 0)), 15, '#fff'); }
   }
   function bubble(c) {
@@ -411,7 +470,7 @@
   }
   function drawFarmer() {
     const f = sim.farmer, sp = Math.hypot(f.vx, f.vy); let near = 0; for (const c of sim.chickens) if (c.state !== 'enter') near = Math.max(near, clamp(1.35 - dist(c, f) / 80, 0, 1));
-    if (f.safe > 0 && Math.sin(t * 40) > .4) g.globalAlpha = .5;
+    if (f.safe > 0 && Math.sin(t * 40) > .4) g.globalAlpha = .5; if (f.frozen) { Art.farmer(g, f.x, f.y, { state: 'run', st: 0, ang: 0, face: f.face, phase: 0, outfit: Barn.on, run: .7, squash: 0, t: 0, reach: 1 }); Art.iceCube(g, f.x, f.y); g.globalAlpha = 1; return; }
     Art.farmer(g, f.x, f.y, { state: f.state, st: f.st, ang: f.ang, face: f.face, phase: f.phase, outfit: Barn.on, run: clamp(sp / 130, 0, 1), squash: sq, t, reach: near, cheer: f.cheer > 0 || (mode === 'ending' && sim.score > 5 && f.state === 'run'), back: f.vy < -60 && Math.abs(f.vx) < Math.abs(f.vy) * 1.3 && !f.cheer });
     g.globalAlpha = 1;
   }
@@ -435,19 +494,31 @@
     for (let i = 0; i < 2; i++) { const x = (t * 9 + i * 380) % (W + 340) - 320, y = hud + 60 + i * H * .42; g.save(); g.beginPath(); g.rect(0, hud + 3, W, H); g.clip(); g.drawImage(cloud, x, y, 320, 190); g.restore(); }
   }
   function world(still) { // everything that moves, back to front
-    if (!Art.THEMES[theme].night) clouds();
+    if (!Art.THEMES[theme].night) clouds(); for (const i of sim.ice) if (i.born) Art.ice(g, i.x, i.y, i.rx * Math.min(1, (sim.t - i.born) * 5), i.ry * Math.min(1, (sim.t - i.born) * 5));
     const list = []; for (const s of sim.solids) list.push([s.y, s]); for (const c of sim.chickens) list.push([c.y, c]);
     if (sim.corn) list.push([sim.corn.y - 6, sim.corn]); if (sim.rooster) list.push([sim.rooster.y, sim.rooster]); list.push([sim.farmer.y, sim.farmer]);
+    for (const s of sim.stalks) for (let y = s.y - s.hh + 8; y <= s.y + s.hh + 2; y += 15) list.push([y, { row: s, y }]);
+    for (const o of sim.balls) list.push([o.y, { ball: o }]);
     list.sort((a, b) => a[0] - b[0]);
     for (const [, e] of list) {
-      if (e.kind) sprites.get(e).draw(g, e.x, e.y); else if (e === sim.farmer) drawFarmer(); else if (e === sim.corn) Art.corn(g, e, t);
+      if (e.row) { const s = e.row; let sway = Math.sin(t * 1.6 + e.y) * .6; for (const c of [sim.farmer, ...sim.chickens]) if (Math.abs(c.y - e.y) < 17 && Math.abs(c.x - s.x) < s.hw + 8 && Math.hypot(c.vx, c.vy) > 25) sway = Math.sin(t * 38) * 2; sprites.get(s).draw(g, s.x - s.hw + sway, e.y); }
+      else if (e.ball) Art.snowball(g, e.ball.x, e.ball.y, t);
+      else if (e.hw) sprites.get(e).draw(g, e.x, e.y); else if (e === sim.farmer) drawFarmer(); else if (e === sim.corn) Art.corn(g, e, t);
       else if (e === sim.rooster) { const ch = e.state === 'chase', w = e.state === 'warn'; Art.rooster(g, e.x, e.y, { face: e.face, phase: e.phase, run: ch ? 1 : 0, z: e.z + (e.state === 'gloat' ? Math.abs(Math.sin(t * 12)) * 8 : 0), t, squash: w ? Math.sin(t * 40) * .06 : Math.sin(e.phase * 2.8) * .05, flap: e.z > 2 ? Math.abs(Math.sin(t * 32)) : w || ch ? .5 + Math.sin(t * 26) * .4 : 0, open: w ? 1 : ch ? .5 + Math.sin(t * 20) * .5 : 0, mad: ch || w }); }
       else drawChicken(e);
     }
     for (const p of fx) if (p.k !== 'text') drawFx(p);
-    for (const c of sim.chickens) bubble(c);
+    if (sim.level && sim.level.dark) darkness();
+    for (const c of sim.chickens) if (!c.hid) bubble(c);
     for (const p of fx) if (p.k === 'text') drawFx(p);
     if (!still) Art.ambient(g, W, H, hud, theme, t);
+  }
+  function darkness() { // a lantern round the farmer, eyes everywhere else, and the odd flash of lightning
+    const f = sim.farmer, r = CONFIG.lantern + Math.sin(t * 7) * 2, z = t % 9, bolt = z < .12 || (z > .22 && z < .42) ? .3 : 1, m = g.createRadialGradient(f.x, f.y - 22, r * .5, f.x, f.y - 22, r * 1.25), done = sim.over ? .4 : 1;
+    m.addColorStop(0, 'rgba(12,6,36,0)'); m.addColorStop(1, `rgba(12,6,36,${.88 * bolt * done})`); g.fillStyle = m; g.fillRect(-20, hud + 3, W + 40, H);
+    const eye = (e, h, c, s) => { if (Math.sin(t * 1.9 + h) > .97) return; const x = e.x + e.face * 9, y = e.y - h - (e.z || 0); for (const o of [-3.4, 3.4]) { Art.ell(g, c, x + o * s, y, 2.7 * s, 3.3 * s); Art.ell(g, INK, x + o * s + e.face, y, 1.1 * s, 1.5 * s); } };
+    for (const c of sim.chickens) { const far = clamp((dist(c, f) - r * .62) / 40, 0, 1); if (c.gold) { const q = g.createRadialGradient(c.x, c.y - 18, 2, c.x, c.y - 18, 46); q.addColorStop(0, 'rgba(255,225,90,.65)'); q.addColorStop(1, 'rgba(255,225,90,0)'); g.fillStyle = q; g.fillRect(c.x - 46, c.y - 64, 92, 92); } const a = Math.max(far, c.type === 'ghost' ? 1 - c.fade : 0, c.hid ? .9 : 0); if (a > .05 && c.state !== 'dead') { g.globalAlpha = a; eye(c, c.boss ? 52 : 30, c.boss ? '#ff5148' : c.type === 'ghost' ? '#9fffe0' : '#fff3a8', c.boss ? 1.6 : 1); g.globalAlpha = 1; } }
+    if (sim.rooster && dist(sim.rooster, f) > r * .6) eye(sim.rooster, 42, '#ff5148', 1.3);
   }
   function render() {
     const k = scale * dpr; g.setTransform(1, 0, 0, 1, 0, 0);
@@ -459,8 +530,8 @@
     g.setTransform(k, 0, 0, k, 0, 0);
     if (flash > 0) { g.fillStyle = `rgba(255,255,230,${flash * .55})`; g.fillRect(0, 0, W, H); }
     if (stick && stick.far > 7 && mode === 'play') { g.globalAlpha = .34; Art.ell(g, '#fff', stick.ox, stick.oy, 44, 44); g.globalAlpha = .75; Art.ell(g, '#fff', stick.x, stick.y, 19, 19); g.globalAlpha = 1; }
-    if (mode === 'ready') { const go = modeT > .62, u = go ? (modeT - .62) / .15 : modeT / .15, s = u < 1 ? lerp(1.9, 1, u) : 1; outlined(go ? 'GO!' : 'READY?', W / 2, H * .46, go ? 88 : 62, go ? '#9bea5a' : '#fff', -.05, s); if (beat && !go) outlined('Score to beat: ' + beat, W / 2, H * .46 + 58, 24, '#ffd23e'); }
-    if (mode === 'ending') outlined("TIME'S UP!", W / 2, H * .44, 58, '#ffd23e', -.05, modeT < .15 ? lerp(2, 1, modeT / .15) : 1);
+    if (mode === 'ready') { const go = modeT > .62, u = go ? (modeT - .62) / .15 : modeT / .15, s = u < 1 ? lerp(1.9, 1, u) : 1; outlined(go ? 'GO!' : 'READY?', W / 2, H * .46, go ? 88 : 62, go ? '#9bea5a' : '#fff', -.05, s); if (lv && !go) outlined(goalText(lv) + '!', W / 2, H * .46 + 58, 25, '#ffd23e'); if (beat && !go) outlined('Score to beat: ' + beat, W / 2, H * .46 + 58, 24, '#ffd23e'); }
+    if (mode === 'ending') outlined(!lv ? "TIME'S UP!" : sim.won ? 'LEVEL CLEAR!' : sim.why === 'falls' ? 'TOO MUCH DIRT!' : "TIME'S UP!", W / 2, H * .44, 58, lv && sim.won ? '#9bea5a' : '#ffd23e', -.05, modeT < .15 ? lerp(2, 1, modeT / .15) : 1);
   }
   function hero() { // the little scene on the results card
     const h = $('hero'), r = h.clientWidth, k = r / 400 * dpr, w = Math.round(r * dpr), hh = Math.round(h.clientHeight * dpr); if (!w) return; if (h.width !== w || h.height !== hh) { h.width = w; h.height = hh; }

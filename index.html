@@ -31,7 +31,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <div id="safe"></div>
@@ -39,10 +39,11 @@
   <canvas id="game" aria-label="A barnyard with a farmer chasing a chicken"></canvas>
 
   <div id="hud" hidden>
-    <div class="sign score"><small>SCORE</small><b id="score">0</b></div>
+    <div class="sign score"><small id="scoreLabel">SCORE</small><b id="score">0</b></div>
     <div class="clock"><b id="time">60</b></div>
     <button class="round" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
     <div id="target" hidden></div>
+    <div id="starBar" hidden><i id="starFill"></i><u id="tick3"></u><u id="tick2"></u><span><b class="lit">★</b><b id="has2">★</b><b id="has3">★</b></span></div>
     <div id="combo"><span id="comboText"></span><i><u id="comboBar"></u></i></div>
   </div>
   <div id="hint" hidden></div>
@@ -51,8 +52,9 @@
     <div id="logo"></div>
     <div id="challenge" class="bubble" hidden><span id="chalTop">A friend challenged you!</span><b id="chalMain">Can you beat <em id="beatNum"></em>?</b></div>
     <div class="bottom">
-      <button class="big" id="play">PLAY<small id="playSub" hidden></small></button>
-      <button class="big daily" id="daily"><span id="dailyName">Daily Chicken</span><small id="dailySub"></small></button>
+      <button class="big" id="run"><span id="runName">Chicken Run</span><small id="runSub"></small></button>
+      <button class="big" id="play"><span id="playName">Quick Play</span><small id="playSub"></small></button>
+      <button class="big" id="daily"><span id="dailyName">Daily Chicken</span><small id="dailySub"></small></button>
       <p id="how"></p>
     </div>
   </section>
@@ -67,6 +69,33 @@
       <button class="big share" id="share">Challenge a friend</button>
       <div class="pair"><button class="big pic" id="pic">Send picture</button><button class="big again" id="again">Play again</button></div>
       <button id="nextUp" hidden><span id="nextText"></span><div class="bar"><i id="nextBar"></i><span id="nextNum"></span></div></button>
+    </div>
+  </section>
+
+  <section id="map" class="screen" hidden>
+    <div class="mapTop"><b>Chicken Run</b><span id="mapStars"></span></div>
+    <div class="scroll" id="mapScroll"></div>
+  </section>
+
+  <section id="lvDone" class="screen" hidden>
+    <div class="card level">
+      <p class="lvTop" id="doneTop"></p>
+      <div class="bigStars" id="doneStars"></div>
+      <h2 id="doneHead"></h2><p id="doneText"></p><p id="doneBeat" class="beatLine" hidden></p>
+      <button class="big share" id="doneMain"></button>
+      <button class="big help" id="doneHelp" hidden>Try with 8 extra seconds<small>Worth 1 star</small></button>
+      <div class="pair"><button class="big pic" id="doneShare">Beat my stars</button><button class="big again" id="doneAlt"></button></div>
+    </div>
+  </section>
+
+  <section id="lvCard" class="screen dimmer" hidden>
+    <div class="card level">
+      <p class="lvTop" id="lvTop"></p><h2 id="lvName"></h2>
+      <canvas id="lvArt"></canvas>
+      <p class="goal" id="lvGoal"></p><p id="lvTip"></p>
+      <ul class="times"><li><i>★</i><b id="lv1"></b></li><li><i>★★</i><b id="lv2"></b></li><li><i>★★★</i><b id="lv3"></b></li></ul>
+      <p id="lvBeat" class="beatLine" hidden></p>
+      <button class="big share" id="lvGo">Go!</button><button class="text" id="lvBack">Back to the map</button>
     </div>
   </section>
 
@@ -118,11 +147,13 @@
 </main>
 <div id="rotate"><div>↻</div>Turn your phone upright.<br>Chickens run in portrait.</div>
 <noscript>This chicken runs on JavaScript. Please turn it on to play.</noscript>
-<script src="config.js?v=3"></script>
-<script src="sim.js?v=3"></script>
-<script src="art.js?v=3"></script>
-<script src="audio.js?v=3"></script>
-<script src="extras.js?v=3"></script>
-<script src="main.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="sim.js?v=4"></script>
+<script src="art.js?v=4"></script>
+<script src="audio.js?v=4"></script>
+<script src="extras.js?v=4"></script>
+<script src="levels.js?v=4"></script>
+<script src="map.js?v=4"></script>
+<script src="main.js?v=4"></script>
 </body>
 </html>
