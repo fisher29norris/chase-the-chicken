@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chase the Chicken</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="60 seconds. One farmer. One very smug chicken. Can you beat my score?">
+<meta name="theme-color" content="#c93a3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chase the Chicken">
+<meta name="format-detection" content="telephone=no">
+
+<!-- Link preview. These must use the site's full public address. -->
+<link rel="canonical" href="https://fisher29norris.github.io/chase-the-chicken/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Chase the Chicken">
+<meta property="og:title" content="Chase the Chicken">
+<meta property="og:description" content="60 seconds. One farmer. One very smug chicken. Can you beat my score?">
+<meta property="og:url" content="https://fisher29norris.github.io/chase-the-chicken/">
+<meta property="og:image" content="https://fisher29norris.github.io/chase-the-chicken/preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A farmer dives for a chicken in sunglasses, who is getting away">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Chase the Chicken">
+<meta name="twitter:description" content="60 seconds. One farmer. One very smug chicken. Can you beat my score?">
+<meta name="twitter:image" content="https://fisher29norris.github.io/chase-the-chicken/preview.png">
+
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<div id="safe"></div>
+<main id="stage">
+  <canvas id="game" aria-label="A barnyard with a farmer chasing a chicken"></canvas>
+
+  <div id="hud" hidden>
+    <div class="sign score"><small>SCORE</small><b id="score">0</b></div>
+    <div class="clock"><b id="time">60</b></div>
+    <button class="round" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <div id="target" hidden></div>
+    <div id="combo"><span id="comboText"></span><i><u id="comboBar"></u></i></div>
+  </div>
+  <div id="hint" hidden></div>
+
+  <section id="title" class="screen">
+    <div id="logo"></div>
+    <div id="challenge" class="bubble" hidden><span id="chalTop">A friend challenged you!</span><b id="chalMain">Can you beat <em id="beatNum"></em>?</b></div>
+    <div class="bottom">
+      <button class="big" id="play">PLAY<small id="playSub" hidden></small></button>
+      <button class="big daily" id="daily"><span id="dailyName">Daily Chicken</span><small id="dailySub"></small></button>
+      <p id="how"></p>
+    </div>
+  </section>
+
+  <section id="results" class="screen" hidden>
+    <div class="card">
+      <div class="photo"><canvas id="hero"></canvas><span id="caption"></span></div>
+      <div id="verdict" hidden></div>
+      <div class="final"><b id="finalScore">0</b><span id="finalUnit">points</span></div>
+      <div class="rank"><small id="rankTop">YOUR OFFICIAL RANK</small><h2 id="rank"></h2><p id="quip"></p></div>
+      <ul class="stats"><li><b id="sCatch"></b>caught</li><li><b id="sCombo"></b><span id="comboLabel">best combo</span></li><li id="bestBox"><b id="sBest"></b><span id="bestLabel">your best</span></li></ul>
+      <button class="big share" id="share">Challenge a friend</button>
+      <div class="pair"><button class="big pic" id="pic">Send picture</button><button class="big again" id="again">Play again</button></div>
+    </div>
+  </section>
+
+  <section id="intro" class="screen dim" hidden>
+    <h2 id="introName"></h2>
+    <p id="introText"></p>
+    <p id="introBeat" class="bold" hidden></p>
+    <button class="big" id="introGo">Start my one try</button>
+    <button class="big plain" id="introWarm">Warm up first</button>
+    <button class="text" id="introBack">Back</button>
+  </section>
+
+  <section id="wardrobe" class="screen" hidden>
+    <div class="shed">
+      <h2>The Dressing Barn</h2><p id="shedCount"></p>
+      <h3>Hats</h3><div class="grid" id="gridhat"></div>
+      <h3>Farmers</h3><div class="grid" id="gridwho"></div>
+      <h3>Yards</h3><div class="grid" id="gridyard"></div>
+      <button class="big" id="shedDone">Done</button>
+    </div>
+  </section>
+
+  <section id="unlock" class="screen dim" hidden>
+    <p class="bold">You unlocked</p><h2 id="unlockName"></h2>
+    <canvas id="unlockArt"></canvas>
+    <button class="big" id="unlockWear">Put it on</button>
+    <button class="text" id="unlockLater">Maybe later</button>
+  </section>
+
+  <section id="picBox" class="screen dim" hidden>
+    <img id="picImg" alt="Your result picture"><p id="picHelp"></p>
+    <a class="big" id="picSave" download="chase-the-chicken.png">Save picture</a><button class="text" id="picDone">Done</button>
+  </section>
+
+  <section id="paused" class="screen dim" hidden>
+    <h2>Paused</h2><p>The chicken is doing stretches.</p>
+    <button class="big" id="resume">Keep chasing</button>
+    <button class="text" id="quit">Quit to title</button>
+  </section>
+
+  <section id="linkBox" class="screen dim" hidden>
+    <h2>Copy this link</h2><input id="linkText" readonly aria-label="Challenge link"><button class="big" id="linkDone">Done</button>
+  </section>
+
+  <button class="round" id="barnBtn" aria-label="Hats, farmers and yards"><svg viewBox="0 0 24 24"><path class="spk hat" d="M7 14c0-7 1-8.500 5-7.500 4-1 5 .5 5 7.500z"/><path d="M2.500 15c4 3.500 15 3.500 19 0"/></svg></button>
+  <button class="round" id="home" aria-label="Back to title" hidden><svg viewBox="0 0 24 24"><path d="M4 11.500L12 4.500l8 7M6.500 10v9h11v-9"/></svg></button>
+  <button class="round" id="mute" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z"/><path class="on" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  <div id="toast" role="status"></div>
+</main>
+<div id="rotate"><div>↻</div>Turn your phone upright.<br>Chickens run in portrait.</div>
+<noscript>This chicken runs on JavaScript. Please turn it on to play.</noscript>
+<script src="config.js?v=2"></script>
+<script src="sim.js?v=2"></script>
+<script src="art.js?v=2"></script>
+<script src="audio.js?v=2"></script>
+<script src="extras.js?v=2"></script>
+<script src="main.js?v=2"></script>
+</body>
+</html>
