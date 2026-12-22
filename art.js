@@ -110,6 +110,10 @@ const Art = (() => {
     mae: { skin: '#ffd2ab', skin2: '#f0a98a', shirt: '#a77bd6', shirt2: '#8258b5', denim: '#ef8fb0', denim2: '#6f5a8c', boot: '#5a4a6b', hair: '#dcd8e6', style: 'bun' },
     dee: { skin: '#a86b40', skin2: '#8c5430', shirt: '#ffb52e', shirt2: '#e0912a', denim: '#2c9a92', denim2: '#1f6f74', boot: '#7a3b2b', hair: '#33201c', style: 'tails' },
     robo: { skin: '#c3d0dc', skin2: '#ff5148', shirt: '#93a7ba', shirt2: '#74889c', denim: '#5d7690', denim2: '#43586e', boot: '#39424f', hair: '#7d8fa3', style: 'robo' },
+    scarecrow: { skin: '#e9cd92', skin2: '#e0662e', shirt: '#7d9a4b', shirt2: '#5f7a38', denim: '#9a6b45', denim2: '#75502f', boot: '#e3ab3c', hair: '#e3ab3c', style: 'scare' },
+    zombie: { skin: '#a5d184', skin2: '#7fae62', shirt: '#8b6f9c', shirt2: '#6b5480', denim: '#5b6b78', denim2: '#465360', boot: '#4a3b35', hair: '#4c5a3c', style: 'zombie' },
+    alien: { skin: '#b79cf5', skin2: '#9878e0', shirt: '#4fd6c2', shirt2: '#33ab9b', denim: '#e8ecf5', denim2: '#b9c0d6', boot: '#e0609a', hair: '#9878e0', style: 'alien' },
+    golden: { skin: '#ffd84f', skin2: '#f5b51f', shirt: '#ffc62b', shirt2: '#e39d10', denim: '#ffe48a', denim2: '#e8b22c', boot: '#c9820c', hair: '#c9820c' },
   };
   const EARL = { skin: '#ffc793', skin2: '#f2a56c', shirt: '#e8433f', shirt2: '#bf2c36', denim: '#3f74d6', denim2: '#2c55ab', boot: '#6b4023', hat: '#ffd76a', hat2: '#e3ab3c', hair: '#8a4b25', style: 'tache' };
   let C = EARL, HAT = 'straw';
@@ -136,6 +140,11 @@ const Art = (() => {
     } else if (h === 'viking') { for (const o of [-1, 1]) for (const [w, c] of [[10, INK], [5.6, '#fff3d6']]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(o * 11, -4); g.quadraticCurveTo(o * 24, -4, o * 21, -20); g.stroke(); } g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 13, Math.PI, 0); g.closePath(); fill('#b9c3cf'); line(g, INK, 6.6, -12.4, 0, 12.4, 0); line(g, '#d99a2b', 3.6, -12.4, 0, 12.4, 0); line(g, '#d99a2b', 3.4, 0, -11, 0, -2);
     } else if (h === 'pirate') { g.beginPath(); g.moveTo(-21, 1); g.bezierCurveTo(-20, -14, -10, -11, 0, -23); g.bezierCurveTo(10, -11, 20, -14, 21, 1); g.quadraticCurveTo(0, -7, -21, 1); g.closePath(); fill('#3b3346'); fillEll(g, '#fff', 0, -12, 4, 3.6); g.fillStyle = '#fff'; g.fillRect(-2, -10, 4, 3.4); fillEll(g, INK, -1.5, -12, 1.1, 1.2); fillEll(g, INK, 1.5, -12, 1.1, 1.2);
     } else if (h === 'crown') { g.beginPath(); g.moveTo(-12, 1); g.lineTo(-14, -15); g.lineTo(-6, -7); g.lineTo(0, -19); g.lineTo(6, -7); g.lineTo(14, -15); g.lineTo(12, 1); g.closePath(); fill('#ffd23e'); fillEll(g, '#e6323c', 0, -4, 2.4, 2.4); fillEll(g, '#4fb4f0', -7.4, -3, 1.8, 1.8); fillEll(g, '#4fb4f0', 7.4, -3, 1.8, 1.8);
+    } else if (h === 'party') { g.beginPath(); g.moveTo(-10, 1); g.lineTo(1, -27); g.lineTo(11, 1); g.quadraticCurveTo(0, 5, -10, 1); g.closePath(); fill('#ff7ab8'); g.save(); g.clip(); for (let i = 0; i < 4; i++) line(g, ['#ffe14d', '#7de3ff'][i % 2], 3, -14, -2 - i * 7, 14, -8 - i * 7); g.restore(); for (let i = 0; i < 7; i++) line(g, '#ffe14d', 2.6, 1, -28, 1 + Math.cos(i * .9) * 6, -28 + Math.sin(i * .9) * 6);
+    } else if (h === 'tophat') { rr(g, -10.5, -24, 21, 24, 3); fill('#3b3346'); g.fillStyle = '#e6323c'; g.fillRect(-10.5, -8, 21, 5); fillEll(g, 'rgba(255,255,255,.25)', -5, -16, 2, 6); g.lineWidth = 5; rr(g, -18, -2, 36, 5, 2.5); fill('#3b3346');
+    } else if (h === 'wizard') { g.beginPath(); g.moveTo(-12, 0); g.quadraticCurveTo(-5, -18, 6, -33); g.quadraticCurveTo(5, -22, 13, 0); g.closePath(); fill('#5b4fc4'); star(g, -3, -8, 4.2, '#ffe14d', .2); star(g, 5, -15, 3, '#ffe14d', .6); g.lineWidth = 5; ell(g, 0, 1, 20, 4.6); fill('#6f63dc');
+    } else if (h === 'halo') { const b = Math.sin(t * 3) * 1.5; g.strokeStyle = INK; g.lineWidth = 8.4; ell(g, 0, -12 + b, 14, 4.6); g.stroke(); g.strokeStyle = '#ffe14d'; g.lineWidth = 4; g.stroke(); g.strokeStyle = 'rgba(255,244,170,.5)'; g.lineWidth = 11; g.stroke();
+    } else if (h === 'astro') { g.beginPath(); g.arc(1, 8, 18.5, 0, TAU); g.lineWidth = 7; g.stroke(); g.lineWidth = 3.4; g.strokeStyle = '#f4f7fb'; g.stroke(); g.fillStyle = 'rgba(150,220,255,.28)'; g.fill(); fillEll(g, 'rgba(255,255,255,.75)', -7, -1, 3, 5.6, .6); rr(g, -17, 5, 6, 9, 2); g.strokeStyle = INK; g.lineWidth = 4; fill('#ff7a1f');
     } else if (h === 'chicken') chicken(g, -2, 3 + Math.sin(t * 9), { face: 1, look: { body: '#fffaf0', wing: '#f0e2cc', tail: '#e9d8bd' }, t, z: 0, smug: true, noShadow: true, scale: .78, flap: .1 });
     g.restore();
   }
@@ -183,16 +192,20 @@ const Art = (() => {
       fillEll(g, 'rgba(240,90,70,.3)', -4, -49.5, 3.4, 2.4);
       const wide = p.state === 'bonk';
       if (wide) for (const ex of [1, 9]) { line(g, INK, 1.8, ex - 2.4, -57.4, ex + 2.4, -52.6); line(g, INK, 1.8, ex + 2.4, -57.4, ex - 2.4, -52.6); }
+      else if (C.style === 'alien') { fillEll(g, INK, 1.5, -55, 4.6, 5.6, -.25); fillEll(g, INK, 10, -55, 3.7, 5.4, .2); fillEll(g, '#fff', 2.8, -57, 1.3, 1.6); fillEll(g, '#fff', 10.8, -57, 1.1, 1.5); }
       else { fillEll(g, '#fff', 2, -55, 2.9, 3.5); fillEll(g, '#fff', 9, -55, 2.6, 3.4); fillEll(g, INK, 3.1, -54.6, 1.6, 2); fillEll(g, INK, 9.9, -54.6, 1.5, 2); line(g, C.hair, 2.6, -1.4, -59.6 - (p.cheer ? 2 : 0), 4, p.cheer ? -61 : -58); line(g, C.hair, 2.6, 7.4, p.cheer ? -61 : -58, 12, -59.6 - (p.cheer ? 1 : 0)); }
       if (C.style === 'bun' || C.style === 'tails') { g.save(); ell(g, 1, -53, 12, 11); g.clip(); fillEll(g, C.hair, -9, -58, 8, 10); fillEll(g, C.hair, 2, -65, 14, 5.4); g.restore(); }
       if (C.style === 'bun' && !wide) for (const ex of [2, 10]) { g.strokeStyle = INK; g.lineWidth = 1.7; ell(g, ex, -55, 4.3, 4.6); g.stroke(); }
+      if (C.style === 'scare') { for (let i = 0; i < 4; i++) line(g, C.hair, 2.6, -10 + i * 2, -48 + i, -15 + i * 3, -41 + i * 2); line(g, INK, 1.6, -4, -46, 13, -46); for (let i = 0; i < 5; i++) line(g, INK, 1.5, -3 + i * 3.8, -48, -3 + i * 3.8, -44); }
+      if (C.style === 'zombie') { line(g, INK, 1.5, -8, -55, -3, -51); line(g, INK, 1.4, -7.4, -51.6, -4.4, -54.6); fillEll(g, '#ffe96b', 2, -55, 3.4, 4); fillEll(g, INK, 2.6, -54.6, 1.2, 1.4); g.fillStyle = '#fff'; g.fillRect(6, -45, 2.6, 3); }
       if (C.style === 'robo') { g.fillStyle = INK; rr(g, -5, -60, 19, 9, 4); g.fill(); g.fillStyle = wide ? '#ffd23e' : '#5df0e0'; const bl = Math.sin(t * 1.7) > .97 ? .6 : 4.4; g.fillRect(-1, -55.5 - bl / 2, 4.6, bl); g.fillRect(7, -55.5 - bl / 2, 4.6, bl); for (let i = 0; i < 4; i++) line(g, INK, 1.5, 1 + i * 3, -46.6, 1 + i * 3, -44); }
-      else if (C.style !== 'tache') { if (p.cheer) fillEll(g, INK, 8, -44.6, 3.6, 2.4); else line(g, INK, 1.9, 3.6, -45.4, 7.6, -44, 11, -45.8); fillEll(g, 'rgba(240,90,70,.3)', 13, -48, 2.4, 2); }
+      else if (!['tache', 'scare', 'zombie'].includes(C.style)) { if (p.cheer) fillEll(g, INK, 8, -44.6, 3.6, 2.4); else line(g, INK, 1.9, 3.6, -45.4, 7.6, -44, 11, -45.8); fillEll(g, 'rgba(240,90,70,.3)', 13, -48, 2.4, 2); }
       // moustache, then nose
       if (C.style === 'tache') { const mw = Math.sin(t * (run ? 20 : 3)) * .8;
       g.fillStyle = C.hair; g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.moveTo(7, -50); g.bezierCurveTo(1, -52, -5, -48, -8, -44 + mw); g.bezierCurveTo(-3, -42, 3, -42, 7, -45.5); g.bezierCurveTo(11, -42, 16, -42.4, 18.5, -45 + mw); g.bezierCurveTo(16, -49, 12, -52, 7, -50); g.closePath(); g.stroke(); g.fill(); }
       const ns = C.style === 'tache' ? 1 : C.style === 'robo' ? .5 : .66; fillEll(g, INK, 8, -50.4, 3.9 * ns + 1.4, 3.1 * ns + 1.4); fillEll(g, C.skin2, 8, -50.4, 3.9 * ns, 3.1 * ns); if (ns === 1) fillEll(g, 'rgba(255,255,255,.5)', 9, -51.6, 1.2, .9);
     }
+    if (C.style === 'alien') for (const o of [-1, 1]) { const w = Math.sin(t * 5 + o) * 2; line(g, INK, 4.4, o * 7, -62, o * 13 + w, -78); line(g, C.skin2, 1.8, o * 7, -62, o * 13 + w, -78); fillEll(g, INK, o * 13 + w, -79, 4.4, 4.4); fillEll(g, '#7df0dc', o * 13 + w, -79, 2.6, 2.6); }
     if (C.style === 'robo') { line(g, INK, 3.4, -6, -62, -9, -73); fillEll(g, INK, -9, -74, 4, 4); fillEll(g, Math.sin(t * 8) > 0 ? '#ff5148' : '#ffb0a8', -9, -74, 2.4, 2.4); }
     lid(g, 0, -61.5 + Math.sin(p.phase * 3.1) * 1.2 * run, 1, false, t);
     if (p.state === 'bonk') stars(g, 0, HAT === 'straw' ? -74 : -84, t);
@@ -269,11 +282,25 @@ const Art = (() => {
     autumn: { a: '#c9b04a', b: '#d3bb55', patch: 'rgba(170,90,30,.15)', edge: '#bb9242', path: '#c98f55', path2: '#d6a067', pebble: '#a9713d', tuft: '#a68a2c', tuft2: '#e8d27a', flowers: ['#e8622c', '#f29a2e', '#c93a3a'], eye: '#8a3b1c', barn: '#a4452c', sun: 'rgba(255,220,130,.36)', shade: 'rgba(100,30,40,.2)' },
     snow: { a: '#dfeef8', b: '#eaf5fc', patch: 'rgba(120,160,210,.16)', edge: '#c3d6e6', path: '#c9c3bd', path2: '#d6d1cb', pebble: '#a9a29d', tuft: '#b3cbdd', tuft2: '#fff', flowers: ['#fff', '#cfe4f5', '#fff'], eye: '#fff', barn: '#b53440', sun: 'rgba(255,240,205,.4)', shade: 'rgba(70,90,160,.2)', snow: true },
     midnight: { a: '#2f6257', b: '#356b5e', patch: 'rgba(10,20,60,.2)', edge: '#4d6b5b', path: '#776f78', path2: '#878088', pebble: '#5f5964', tuft: '#24504a', tuft2: '#4f8c76', flowers: ['#c9d8ff', '#a9b8f0', '#e8e0ff'], eye: '#ffe08a', barn: '#6d2a48', sun: 'rgba(170,200,255,.26)', shade: 'rgba(10,8,50,.42)', night: true },
+    beach: { a: '#f3dca0', b: '#f8e5b2', patch: 'rgba(210,150,80,.13)', edge: '#9fe0e0', path: '#6fd0dc', path2: '#8bdde6', pebble: '#c9f3f5', tuft: '#d9b56c', tuft2: '#fff3cf', flowers: ['#ff9d7a', '#fff', '#ffc4d4'], eye: '#ff7a5c', barn: '#2b8fb8', sun: 'rgba(255,250,200,.42)', shade: 'rgba(200,100,70,.16)' },
+    candy: { a: '#ffc3de', b: '#ffd0e6', patch: 'rgba(190,90,200,.12)', edge: '#ffe9f4', path: '#c79be8', path2: '#d5b0f0', pebble: '#fff', tuft: '#ff8fbe', tuft2: '#fff', flowers: ['#7de3ff', '#fff27a', '#fff'], eye: '#ff5c9e', barn: '#e0508f', sun: 'rgba(255,255,220,.35)', shade: 'rgba(120,50,170,.18)' },
+    mars: { a: '#c8643f', b: '#d06d46', patch: 'rgba(90,20,30,.18)', edge: '#a54a35', path: '#a04a38', path2: '#b05640', pebble: '#7d3429', tuft: '#a34a33', tuft2: '#e58d62', flowers: ['#7df0dc', '#b79cf5', '#ffd23e'], eye: '#fff', barn: '#4a3a63', sun: 'rgba(255,210,150,.3)', shade: 'rgba(50,10,60,.34)', motes: 'rgba(255,200,150,.6)' },
   };
+  /* One puff of a running trail. u runs from 0 (new) to 1 (gone). */
+  function puff(g, id, x, y, u, r, i = 0) {
+    const k = r * (1 - u * .6);
+    if (id === 'bubbles') { g.strokeStyle = INK; g.lineWidth = 1.4; ell(g, x, y, r * (.6 + u * .5), r * (.6 + u * .5)); g.fillStyle = 'rgba(190,240,255,.65)'; g.fill(); g.stroke(); fillEll(g, '#fff', x - r * .25, y - r * .3, r * .17, r * .17); }
+    else if (id === 'hearts') { for (const [e, c] of [[k + 2, INK], [k, '#ff5c8a']]) { g.fillStyle = c; g.beginPath(); g.moveTo(x, y + e); g.bezierCurveTo(x - e * 1.7, y - e * .2, x - e * .8, y - e * 1.4, x, y - e * .45); g.bezierCurveTo(x + e * .8, y - e * 1.4, x + e * 1.7, y - e * .2, x, y + e); g.fill(); } }
+    else if (id === 'stars') { star(g, x, y, k + 2.2, INK, i); star(g, x, y, k, i % 2 ? '#ffe14d' : '#fff', i); }
+    else if (id === 'fire') { fillEll(g, '#e6323c', x, y, k, k * 1.25); fillEll(g, '#ff9d2e', x, y + k * .2, k * .68, k * .85); fillEll(g, '#fff27a', x, y + k * .4, k * .34, k * .45); }
+    else if (id === 'rainbow') { fillEll(g, ['#ff5148', '#ff9d2e', '#ffe14d', '#57c84d', '#4fb4f0', '#a77bd6'][i % 6], x, y, k, k); }
+    else fillEll(g, '#ecd2a0', x, y, k, k * .85);
+  }
   /* Things that drift about and make the yard feel alive. */
   function ambient(g, W, H, hud, theme, t) {
     const T = THEMES[theme];
     if (T.night) for (let i = 0; i < 12; i++) { const x = (i * 97 % W) + Math.sin(t * .6 + i * 2) * 26, y = hud + 40 + (i * 151 % (H - hud - 90)) + Math.cos(t * .5 + i) * 22, a = .5 + Math.sin(t * 2.4 + i * 1.7) * .5; fillEll(g, `rgba(240,255,130,${.2 * a})`, x, y, 8, 8); fillEll(g, `rgba(250,255,190,${.9 * a})`, x, y, 1.9, 1.9); }
+    else if (T.motes) for (let i = 0; i < 20; i++) fillEll(g, T.motes, (i * 61 + t * (26 + i % 4 * 12)) % W, hud + 20 + (i * 97 % (H - hud - 40)) + Math.sin(t + i) * 10, 1.2 + i % 3 * .6, 1.2 + i % 3 * .5);
     else if (T.snow) for (let i = 0; i < 34; i++) { const s = 1.4 + i % 3, y = hud + (i * 71 + t * (18 + s * 9)) % (H - hud); fillEll(g, 'rgba(255,255,255,.95)', (i * 53 + Math.sin(t + i) * 14 + t * 6) % W, y, s, s); }
     else if (theme === 'autumn') for (let i = 0; i < 11; i++) { const y = hud + (i * 83 + t * 30) % (H - hud), x = (i * 67 + Math.sin(t * 1.3 + i) * 30 + t * 9) % W; g.save(); g.translate(x, y); g.rotate(t * 1.4 + i); g.fillStyle = ['#e8622c', '#f29a2e', '#c93a3a'][i % 3]; g.beginPath(); g.moveTo(-6, 0); g.quadraticCurveTo(0, -5.5, 6, 0); g.quadraticCurveTo(0, 5.5, -6, 0); g.fill(); g.restore(); }
     else for (let i = 0; i < 2; i++) { // butterflies
@@ -314,7 +341,7 @@ const Art = (() => {
     const g = c.getContext('2d'); g.scale(scale, scale); g.translate(ox, oy); draw(g);
     return { draw: (to, x, y) => to.drawImage(c, x - ox, y - oy, w, h) };
   }
-  return { THEMES, ambient, head, wear, chicken, rooster, farmer, hay, fence, mud, corn, yard, sprite, star, ell: fillEll, line, rr, shadow };
+  return { THEMES, puff, ambient, head, wear, chicken, rooster, farmer, hay, fence, mud, corn, yard, sprite, star, ell: fillEll, line, rr, shadow };
 })();
 
 /* The logo: hand-made letters, so it looks the same on every phone. */

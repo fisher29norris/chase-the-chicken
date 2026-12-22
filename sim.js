@@ -59,7 +59,7 @@ class Sim {
     this.attract = !!opts.attract;
     // The set-up uses `rng`. Everything the chickens decide on the fly stays random.
     this.seed = opts.seed; const rng = this.rng = opts.seed ? seeded(opts.seed) : Math.random; this.spawns = 0;
-    this.falls = 0; this.golds = 0; this.bosses = 0; this.log = '';
+    this.falls = 0; this.bonks = 0; this.types = {}; this.golds = 0; this.bosses = 0; this.log = '';
     const kindsOf = ['sprinter', 'faker', 'possum'].map(k => [rng(), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
     this.lineup = ['classic', ...kindsOf, 'classic'];
     for (let i = 0; i < 95; i++) this.lineup.push(['classic', 'sprinter', 'faker', 'possum'][Math.floor(rng() * 4)]);
@@ -263,7 +263,7 @@ class Sim {
     this.comboT = CONFIG.combo.window;
     this.bestCombo = Math.max(this.bestCombo, this.combo);
     const pts = (c.gold ? CONFIG.golden.points : c.boss ? CONFIG.boss.points : 1) * this.combo;
-    this.score += pts; this.catches++; this.log += c.gold ? 'g' : c.boss ? 'b' : 'c'; if (c.gold) this.golds++; if (c.boss) this.bosses++;
+    this.score += pts; this.catches++; this.log += c.gold ? 'g' : c.boss ? 'b' : 'c'; if (!c.gold) this.types[c.type] = (this.types[c.type] || 0) + 1; if (c.gold) this.golds++; if (c.boss) this.bosses++;
     if (this.catches % CONFIG.boss.every === 0) this.bossDue = true;
     if (!this.attract) this.timeLeft += CONFIG.round.catchBonus + (c.boss ? CONFIG.boss.extraSeconds : 0);
     if (f.state === 'dive') f.hitThisDive = true;
@@ -476,7 +476,7 @@ class Sim {
       this.bonk(Math.atan2(f.y - r.y, f.x - r.x)); r.state = 'gloat'; r.st = 0;
     }
   }
-  bonk(a) { const f = this.farmer; f.state = 'bonk'; f.st = 0; f.vx = Math.cos(a) * 330; f.vy = Math.sin(a) * 330; this.log += 'r'; this.emit('bonk', { x: f.x, y: f.y }); }
+  bonk(a) { const f = this.farmer; f.state = 'bonk'; f.st = 0; f.vx = Math.cos(a) * 330; f.vy = Math.sin(a) * 330; this.log += 'r'; this.bonks++; this.emit('bonk', { x: f.x, y: f.y }); }
   roosterOut(r) { const s = r.x < 200 ? this.b.l - 60 : this.b.r + 60; r.from = { x: r.x, y: r.y }; r.to = { x: s, y: r.y - 10 }; r.face = s < 0 ? -1 : 1; r.state = 'leave'; r.st = 0; }
 }
 

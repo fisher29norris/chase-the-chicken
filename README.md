@@ -10,7 +10,7 @@ Plain HTML, CSS and JavaScript with canvas. There is no build step: open `index.
 | --- | --- |
 | `config.js` | Difficulty. The only file to change to make it easier or harder |
 | `sim.js` | Rules of the yard, chicken behaviour, the seeded Daily set-up |
-| `extras.js` | Unlockables, the Daily Chicken calendar and streaks |
+| `extras.js` | Unlock goals and progress, the Daily Chicken calendar and streaks |
 | `art.js` | All the drawing |
 | `audio.js` | All the sound, made with Web Audio |
 | `main.js` | Controls, screens, effects and sharing |

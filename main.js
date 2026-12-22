@@ -156,8 +156,8 @@
     sim.input.x = x; sim.input.y = y; if (x || y) moved += dt;
   }
   // No scrolling, pinching, double-tap zooming, selecting or long-press menus.
-  for (const n of ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart', 'dragstart']) document.addEventListener(n, e => { if (!['linkText', 'picImg'].includes(e.target.id)) e.preventDefault(); }, { passive: false });
-  document.addEventListener('touchend', e => { if (!uiTap(e) && e.target.id !== 'picImg') e.preventDefault(); }, { passive: false });
+  for (const n of ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart', 'dragstart']) document.addEventListener(n, e => { if (['linkText', 'picImg'].includes(e.target.id) || (n === 'touchmove' && e.touches.length === 1 && e.target.closest && e.target.closest('.scroll'))) return; e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchend', e => { if (!uiTap(e) && !(e.target.closest && e.target.closest('.scroll'))) e.preventDefault(); }, { passive: false });
 
   /* ---------- modes ---------- */
   const BOXES = ['intro', 'wardrobe', 'unlock', 'picBox', 'linkBox'], modal = () => BOXES.some(id => !$(id).hidden);
@@ -171,7 +171,7 @@
     day = null; beat = linkBeat; theme = Barn.on.yard; R = null;
     Sound.stopMusic(); fx = []; setHint(''); sim = new Sim(bounds(true), { attract: true });
     sim.solids = []; sim.hay = []; sim.fences = []; sim.gaps = []; sim.mud = []; bot = new Bot(.34, .5, 105, 1.2); paintYard(); setMode('title');
-    $('playSub').hidden = !best; $('playSub').textContent = 'Your best: ' + best; $('how').hidden = learned;
+    $('barnNum').textContent = `${Barn.earned} of ${Barn.total}`; $('playSub').hidden = !best; $('playSub').textContent = 'Your best: ' + best; $('how').hidden = learned;
     const n = linkDay || Daily.today(), rec = Daily.rec(n), old = !Daily.official(n);
     $('dailyName').textContent = 'Daily Chicken #' + n;
     $('dailySub').textContent = rec ? `You got ${rec.score}. See your result` : old ? 'A past day. Play it for fun' : Daily.streak ? `One try today. ${Daily.streak}-day streak!` : 'Same yard for everyone. One try.';
@@ -216,10 +216,12 @@
     [58, 'Supreme Coop Commander', 'Eggs salute when you walk by.'],
     [80, 'The Reason It Crossed the Road', 'Please. They have families.'],
   ];
+  let freshQ = [];
+  function countRound() { freshQ.push(...Barn.add(sim, !!R && R.official, beat && sim.score > beat ? (day || 0) + ':' + beat : null)); }
   function results() {
     const s = sim.score, isBest = !day && s > best; if (isBest) { best = s; store.set('best', best); }
-    keepDaily(); const fresh = Barn.add(sim.catches, sim.golds, sim.bosses, Daily.streak);
-    showResults(Object.assign(R, { score: s, catches: sim.catches, falls: sim.falls, combo: sim.bestCombo, log: sim.log, isBest, fresh }));
+    keepDaily(); countRound();
+    showResults(Object.assign(R, { score: s, catches: sim.catches, falls: sim.falls, combo: sim.bestCombo, log: sim.log, isBest }));
   }
   function showResults(r0) {
     R = r0; const s = R.score, isBest = R.isBest;
@@ -232,6 +234,7 @@
     if (R.day) { $('sBest').textContent = R.official ? Daily.streak : '-'; $('bestLabel').textContent = R.official ? 'day streak' : 'just for fun'; }
     const v = $('verdict'); v.hidden = !beat; v.className = '';
     if (beat) { if (s > beat) v.textContent = `You beat ${beat}! Rub it in.`; else if (s === beat) { v.textContent = `Tied at ${beat}! So close.`; v.className = 'tie'; } else { v.textContent = `${beat} still stands. ${beat - s + 1} short!`; v.className = 'lost'; } }
+    const nx = Barn.next(); $('nextUp').hidden = !nx; if (nx) { $('nextText').textContent = `Closest unlock: ${nx.name}. ${Barn.how(nx)}`; $('nextNum').textContent = `${fmt(Barn.at(nx))} / ${fmt(nx.n)}`; $('nextBar').style.width = Barn.part(nx) * 100 + '%'; }
     $('finalScore').textContent = 0; setMode('results');
     if ((beat && s > beat) || isBest) { confetti(); Sound.play('win'); } else if (!R.old) Sound.play(s < 6 ? 'laugh' : 'clucks');
   }
@@ -276,30 +279,41 @@
   }
 
   /* ---------- the dressing barn ---------- */
-  function drawItem(c, i, locked, w, h) {
+  function drawItem(c, i, w, h) {
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); const q = c.getContext('2d'); q.scale(dpr, dpr); const k = h / 58;
     if (i.kind === 'yard') { q.save(); q.scale(w / 230, w / 230); q.translate(-85, 0); const v = 58 * k / (w / 230), s = { b: { t: 60, b: v + 40, l: 20, r: 380 }, mud: [] }; Art.yard(q, 400, v, s, 34, i.id); Art.hay(q, 270, v * .62, Art.THEMES[i.id].snow); Art.ambient(q, 400, v, 34, i.id, 4); q.restore(); }
-    else Art.head(q, i.kind === 'hat' ? { who: Barn.on.who, hat: i.id } : { who: i.id, hat: 'none' }, w / 2 - 1, (i.id === 'chicken' ? 76 : i.kind === 'who' ? 83 : 78) * k, (i.id === 'chicken' ? .72 : i.kind === 'who' ? 1.08 : .88) * k);
-    if (locked) { q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(70,52,62,.8)'; q.fillRect(0, 0, w, h); }
+    else if (i.kind === 'trail') { q.fillStyle = '#a6e07a'; q.fillRect(0, 0, w, h); for (let n = 0; n < 6; n++) Art.puff(q, i.id, w * (.12 + n * .15), h * (.62 - Math.sin(n * 1.1) * .16), .75 - n * .15, 7.5 * k, n); }
+    else Art.head(q, i.kind === 'hat' ? { who: Barn.on.who, hat: i.id } : { who: i.id, hat: 'none' }, w / 2 - 1, (['chicken', 'wizard'].includes(i.id) ? 76 : i.kind === 'who' ? 83 : 78) * k, (['chicken', 'wizard'].includes(i.id) ? .72 : i.id === 'alien' ? .92 : i.kind === 'who' ? 1.08 : .88) * k);
   }
-  function openBarn() {
-    const nx = Barn.next(); $('shedCount').textContent = `${Barn.caught} chicken${Barn.caught === 1 ? '' : 's'} caught so far.` + (nx ? ` ${nx.n - Barn.caught} more for the ${nx.name}.` : ''); $('wardrobe').hidden = false;
-    for (const k of ['hat', 'who', 'yard']) { const box = $('grid' + k); box.textContent = ''; for (const i of Barn.ITEMS.filter(i => i.kind === k)) {
-      const ok = Barn.have(i), b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('span'); b.className = 'tile' + (ok ? '' : ' locked') + (Barn.on[k] === i.id ? ' on' : ''); n.textContent = ok ? i.name : Barn.how(i); b.setAttribute('aria-label', ok ? i.name : `Locked: ${i.name}, ${Barn.how(i)}`); b.setAttribute('aria-pressed', Barn.on[k] === i.id);
-      b.append(c, n); box.append(b); drawItem(c, i, !ok, 82 * scale, 58 * scale); b.onclick = () => { if (Barn.wear(i)) { Sound.play('pop'); if (k === 'yard') { theme = i.id; paintYard(); } openBarn(); } else { Sound.play('cluck'); toast(i.name + ': ' + Barn.how(i)); } }; } }
+  const TABS = [['hat', 'Hats'], ['who', 'Farmers'], ['yard', 'Yards'], ['trail', 'Trails'], ['stats', 'Record']]; let tab = 'hat';
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const fmt = n => n.toLocaleString('en-US');
+  function openBarn(go) {
+    if (typeof go === 'string') tab = go; const list = $('shedList'), keep = $('wardrobe').hidden || typeof go === 'string' ? 0 : list.scrollTop; $('wardrobe').hidden = false;
+    $('shedCount').textContent = `${Barn.earned} of ${Barn.total} unlocked`; $('shedBar').style.width = Barn.earned / Barn.total * 100 + '%';
+    const tabs = $('shedTabs'); tabs.textContent = ''; for (const [k, name] of TABS) { const b = el('button', '', name), mine = Barn.ITEMS.filter(i => i.kind === k && i.by); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', k === tab); b.append(el('small', '', mine.length ? `${mine.filter(Barn.have).length}/${mine.length}` : 'so far')); b.onclick = () => { Sound.play('pop'); openBarn(k); }; tabs.append(b); }
+    list.textContent = '';
+    if (tab === 'stats') { const s = Barn.stats; for (const [n, v] of [['Best score', Math.max(s.score, best)], ['Most caught in one round', s.most], ['Chickens caught', s.caught], ['Golden chickens', s.gold], ['Bosses beaten', s.boss], ['Sprinters caught', s.sprinter], ['Fakers caught', s.faker], ['Drama queens caught', s.possum], ['Rounds with a ×5 combo', s.combo5], ['Friends beaten', s.wins], ['Dailies played', s.days], ['Longest Daily streak', s.streak], ['Faceplants', s.falls], ['Times flattened', s.bonks], ['Rounds finished', s.rounds]]) { const r = el('div', 'stat', n); r.append(el('b', '', fmt(v))); list.append(r); } }
+    for (const i of Barn.ITEMS.filter(i => i.kind === tab)) {
+      const ok = Barn.have(i), on = Barn.on[tab] === i.id, r = el('button', 'item' + (ok ? '' : ' locked') + (on ? ' on' : '')), c = el('canvas'), d = el('div'); d.append(el('b', '', i.name), el('p', '', Barn.how(i))); r.append(c, d);
+      if (ok) r.append(el('em', '', on ? 'In use' : 'Use')); else { const bar = el('div', 'bar'), fill = el('i'); fill.style.width = Barn.part(i) * 100 + '%'; bar.append(fill, el('span', '', `${fmt(Barn.at(i))} / ${fmt(i.n)}`)); d.append(bar); }
+      list.append(r); drawItem(c, i, 72 * scale, 62 * scale);
+      r.onclick = () => { if (Barn.wear(i)) { Sound.play('pop'); if (tab === 'yard' && mode === 'title') { theme = i.id; paintYard(); } openBarn(); } else Sound.play('cluck'); };
+    }
+    list.scrollTop = keep;
   }
   function showUnlock() {
-    const i = R && R.fresh && R.fresh.shift(); $('unlock').hidden = !i; if (!i) return;
-    $('unlockName').textContent = i.name; $('unlockWear').textContent = i.kind === 'yard' ? 'Play there' : i.kind === 'who' ? 'Be them' : 'Put it on'; drawItem($('unlockArt'), i, false, 180 * scale, 150 * scale); Sound.play('gold');
+    const i = freshQ.shift(); $('unlock').hidden = !i; if (!i) return;
+    $('unlockName').textContent = i.name; $('unlockWear').textContent = i.kind === 'yard' ? 'Play there' : i.kind === 'who' ? 'Be them' : i.kind === 'trail' ? 'Use it' : 'Put it on'; drawItem($('unlockArt'), i, 180 * scale, 150 * scale); Sound.play('gold');
     const at = performance.now(); $('unlockWear').onclick = () => { if (performance.now() - at < 400) return; Barn.wear(i); Sound.play('pop'); showUnlock(); }; $('unlockLater').onclick = () => { if (performance.now() - at > 400) showUnlock(); };
   }
   function toggleMute() { muted = !muted; store.set('muted', muted ? '1' : '0'); showMute(); Sound.unlock(); Sound.mute(muted); }
   function showMute() { const m = $('mute'); m.classList.toggle('muted', muted); m.setAttribute('aria-pressed', muted); m.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound'); }
   const guard = f => () => { if (modeT > .5) f(); }; // ignore a thumb still tapping when the round ends
   $('play').onclick = () => start(); $('again').onclick = guard(() => start()); $('share').onclick = guard(share); $('mute').onclick = e => { toggleMute(); e.currentTarget.blur(); };
-  $('pause').onclick = pause; $('resume').onclick = resume; $('quit').onclick = () => { if (R && R.official) { Sound.wake(); Sound.stopMusic(); results(); } else title(); }; $('home').onclick = title;
+  $('pause').onclick = pause; $('resume').onclick = resume; $('quit').onclick = () => { if (R && R.official) { Sound.wake(); Sound.stopMusic(); results(); } else { if (sim.catches || sim.falls) countRound(); title(); } }; $('home').onclick = title;
   $('pic').onclick = guard(sendPicture); $('picDone').onclick = () => { $('picBox').hidden = true; }; $('daily').onclick = openDaily; $('introGo').onclick = () => start(linkDay || Daily.today()); $('introWarm').onclick = () => start(); $('introBack').onclick = () => { $('intro').hidden = true; };
-  $('barnBtn').onclick = openBarn; $('shedDone').onclick = () => { $('wardrobe').hidden = true; }; $('linkDone').onclick = () => { $('linkBox').hidden = true; };
+  $('barnBtn').onclick = () => openBarn(); $('nextUp').onclick = guard(() => { const i = Barn.next(); openBarn(i ? i.kind : 'hat'); }); $('shedDone').onclick = () => { $('wardrobe').hidden = true; }; $('linkDone').onclick = () => { $('linkBox').hidden = true; };
 
   /* ---------- heads-up display ---------- */
   const shown = {};
@@ -316,7 +330,7 @@
   }
 
   /* ---------- loop ---------- */
-  let last = 0, slowFrames = 0, frames = 0;
+  let puffN = 0, last = 0, slowFrames = 0, frames = 0;
   function frame(now) {
     requestAnimationFrame(frame); if (document.hidden) return;
     const real = last ? Math.min(.05, (now - last) / 1000) : 1 / 60; const gap = last ? now - last : 0; last = now;
@@ -345,12 +359,12 @@
     }
     if (shot && sim.t >= shot.at) takeSnap();
     if (mode === 'ending' && modeT > 1.5) results();
-    if (mode === 'results' && modeT > 1.5 && R.fresh && R.fresh.length && !modal()) showUnlock();
+    if ((mode === 'results' && modeT > 1.5 || mode === 'title' && modeT > .3) && freshQ.length && !modal()) showUnlock();
     if (mode === 'results' && modeT > 1.1 && snap && !pic) pic = makePicture(); // ready before they tap, or the share menu may refuse
     for (const c of sim.chickens) if (c.tag > 0) c.tag -= dt;
     const f = sim.farmer; sq += (0 - sq) * (1 - Math.exp(-11 * dt));
     if ((dustT -= dt) <= 0) {
-      dustT = .085; if (f.state === 'run' && Math.hypot(f.vx, f.vy) > 70) f.inMud ? blobs(f.x, f.y, 2, '#6b4226') : dust(f.x - f.vx * .04, f.y, 1, 26);
+      dustT = .085; if (f.state === 'run' && Math.hypot(f.vx, f.vy) > 70) f.inMud ? blobs(f.x, f.y, 2, '#6b4226') : Barn.on.trail === 'dust' || sim.attract ? dust(f.x - f.vx * .04, f.y, 1, 26) : add({ k: 'puff', id: Barn.on.trail, i: puffN++, x: f.x - f.vx * .06 + rand(-4, 4), y: f.y - 2 + rand(-3, 3), vy: ['bubbles', 'fire', 'hearts'].includes(Barn.on.trail) ? -26 : 0, life: .75, r: rand(5.5, 8) });
       for (const c of sim.chickens) if (c.state === 'flee') { dust(c.x - c.vx * .05, c.y, 1, 20); if (Math.random() < .12) feathers(c.x, c.y, 1, [c.look.body], 50); if (c.gold) add({ k: 'star', x: c.x, y: c.y - 14, vy: -20, life: .5, r: 5, c: '#fff3a8' }); }
     }
     for (const p of fx) {
@@ -403,7 +417,8 @@
   }
   function drawFx(p) {
     const u = p.age / p.life;
-    if (p.k === 'dust') { g.globalAlpha = (1 - u) * .75; Art.ell(g, p.c, p.x, p.y, p.r * (.6 + u), p.r * (.6 + u) * .85); }
+    if (p.k === 'puff') { g.globalAlpha = Math.min(1, (1 - u) * 2.5); Art.puff(g, p.id, p.x, p.y, u, p.r, p.i); }
+    else if (p.k === 'dust') { g.globalAlpha = (1 - u) * .75; Art.ell(g, p.c, p.x, p.y, p.r * (.6 + u), p.r * (.6 + u) * .85); }
     else if (p.k === 'blob') { Art.ell(g, p.c, p.x, p.y, p.r, p.r); }
     else if (p.k === 'feather') {
       g.save(); g.globalAlpha = u > .7 ? (1 - u) / .3 : 1; g.translate(p.x + Math.sin(p.age * 5 + p.w) * 7, p.y); g.rotate(p.rot); g.fillStyle = p.c; g.strokeStyle = INK; g.lineWidth = 1.5;
@@ -464,5 +479,5 @@
   /* ---------- go ---------- */
   $('logo').innerHTML = Logo.svg(); $('how').textContent = desktop ? 'Arrows or WASD to run. Space to dive.' : 'Drag to run. Let go and tap to dive.';
   if (linkBeat) document.title = `Can you beat ${linkBeat}? Chase the Chicken`;
-  showMute(); Sound.mute(muted); addEventListener('resize', resize); resize(); title(); requestAnimationFrame(frame);
+  showMute(); Sound.mute(muted); addEventListener('resize', resize); freshQ = Barn.settle(); resize(); title(); requestAnimationFrame(frame);
 })();

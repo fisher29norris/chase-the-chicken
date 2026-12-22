@@ -31,7 +31,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="safe"></div>
@@ -66,6 +66,7 @@
       <ul class="stats"><li><b id="sCatch"></b>caught</li><li><b id="sCombo"></b><span id="comboLabel">best combo</span></li><li id="bestBox"><b id="sBest"></b><span id="bestLabel">your best</span></li></ul>
       <button class="big share" id="share">Challenge a friend</button>
       <div class="pair"><button class="big pic" id="pic">Send picture</button><button class="big again" id="again">Play again</button></div>
+      <button id="nextUp" hidden><span id="nextText"></span><div class="bar"><i id="nextBar"></i><span id="nextNum"></span></div></button>
     </div>
   </section>
 
@@ -80,10 +81,10 @@
 
   <section id="wardrobe" class="screen" hidden>
     <div class="shed">
-      <h2>The Dressing Barn</h2><p id="shedCount"></p>
-      <h3>Hats</h3><div class="grid" id="gridhat"></div>
-      <h3>Farmers</h3><div class="grid" id="gridwho"></div>
-      <h3>Yards</h3><div class="grid" id="gridyard"></div>
+      <h2>Unlocks</h2>
+      <div class="bar whole"><i id="shedBar"></i><span id="shedCount"></span></div>
+      <div class="tabs" id="shedTabs" role="tablist"></div>
+      <div class="scroll" id="shedList"></div>
       <button class="big" id="shedDone">Done</button>
     </div>
   </section>
@@ -110,18 +111,18 @@
     <h2>Copy this link</h2><input id="linkText" readonly aria-label="Challenge link"><button class="big" id="linkDone">Done</button>
   </section>
 
-  <button class="round" id="barnBtn" aria-label="Hats, farmers and yards"><svg viewBox="0 0 24 24"><path class="spk hat" d="M7 14c0-7 1-8.500 5-7.500 4-1 5 .5 5 7.500z"/><path d="M2.500 15c4 3.500 15 3.500 19 0"/></svg></button>
+  <button id="barnBtn" aria-label="Unlocks"><svg viewBox="0 0 24 24"><path class="spk hat" d="M7 14c0-7 1-8.500 5-7.500 4-1 5 .5 5 7.500z"/><path d="M2.500 15c4 3.500 15 3.500 19 0"/></svg><span>Unlocks<b id="barnNum"></b></span></button>
   <button class="round" id="home" aria-label="Back to title" hidden><svg viewBox="0 0 24 24"><path d="M4 11.500L12 4.500l8 7M6.500 10v9h11v-9"/></svg></button>
   <button class="round" id="mute" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z"/><path class="on" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
   <div id="toast" role="status"></div>
 </main>
 <div id="rotate"><div>↻</div>Turn your phone upright.<br>Chickens run in portrait.</div>
 <noscript>This chicken runs on JavaScript. Please turn it on to play.</noscript>
-<script src="config.js?v=2"></script>
-<script src="sim.js?v=2"></script>
-<script src="art.js?v=2"></script>
-<script src="audio.js?v=2"></script>
-<script src="extras.js?v=2"></script>
-<script src="main.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="sim.js?v=3"></script>
+<script src="art.js?v=3"></script>
+<script src="audio.js?v=3"></script>
+<script src="extras.js?v=3"></script>
+<script src="main.js?v=3"></script>
 </body>
 </html>
